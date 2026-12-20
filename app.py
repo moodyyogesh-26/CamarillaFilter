@@ -2,7 +2,7 @@
 
 Combines Optionfilter's Definedge/Upstox auth, live LTP (WebSocket + REST),
 daily NSE.json auto-updater, and NSE Bhavcopy fetchers/uploaders with the full
-Camarilla Scanner v2.0 logic for Equities, Sector Indices, and F&O ATM Options.
+Camarilla Scanner v2.0 logic for Spot & Indices and Options.
 """
 
 from __future__ import annotations
@@ -384,7 +384,7 @@ def render_header(
         f'<div class="cf-topbar">'
         f'<div>'
         f'<div class="cf-title">Camarilla Filter</div>'
-        f'<div class="cf-subtitle">Multi-Asset Camarilla Scanner · Equities, Sector Indices &amp; Options</div>'
+        f'<div class="cf-subtitle">Multi-Asset Camarilla Scanner · Spot &amp; Indices · Options</div>'
         f'</div>'
         f'<div class="cf-badges">{badges_html}</div>'
         f'</div>',
@@ -1441,7 +1441,7 @@ run_every = refresh_interval if auto_refresh else None
 force_refresh = st.session_state.pop("force_refresh_cam", False)
 st.session_state["_outer_ran"] = True
 
-tab_eq, tab_fo = st.tabs(["📈 Equities & Sector Indices", "⚡ Options"])
+tab_eq, tab_fo = st.tabs(["📈 Spot & Indices", "⚡ Options"])
 
 with tab_eq:
     @st.fragment(run_every=run_every)
@@ -1487,7 +1487,7 @@ with tab_eq:
             if not cur_sf["show_stock_tb"] and not df_idx.empty:
                 _render_kpis(df_idx, cur_sf)
             _render_styled_table(
-                f"SECTOR INDICES  |  TF: {cur_sf['scan_tf']}",
+                f"INDICES  |  TF: {cur_sf['scan_tf']}",
                 df_idx, cur_sf, key_prefix="cam_indices", include_fo_cols=False,
             )
 

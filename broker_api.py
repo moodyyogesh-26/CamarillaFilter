@@ -288,13 +288,60 @@ def resample_ohlc(df: pd.DataFrame, target_tf: str) -> pd.DataFrame:
     return pd.concat(parts).sort_index().reset_index()
 
 
-def _lookback_days_for_period(bo_mode: str, cam_mode: str, scan_tf: str) -> int:
+def _period_start_date(now_ist: datetime, bo_mode: str, cam_mode: str) -> datetime:
+    """Return the exact IST start date covering at least one full prior period (PD/PW/PM)."""
     modes = {bo_mode, cam_mode}
+    today = now_ist.replace(hour=0, minute=0, second=0, microsecond=0)
     if "PM" in modes:
-        return 75 if scan_tf == "D" else 65
+        # 1st day of previous calendar month (guarantees complete prior month even on the 31st)
+        first_this_month = today.replace(day=1)
+        last_prev_month = first_this_month - timedelta(days=1)
+        return last_prev_month.replace(day=1)
     if "PW" in modes:
-        return 35 if scan_tf == "D" else 22
-    return 12 if scan_tf == "D" else 8
+        # Monday of two weeks prior (guarantees complete prior ISO week + buffer)
+        monday_this_week = today - timedelta(days=today.weekday())
+        return monday_this_week - timedelta(days=14)
+    return today - timedelta(days=10)
+
+
+def _lookback_days_for_period(bo_mode: str, cam_mode: str, scan_tf: str) -> int:
+    now_ist = datetime.now(IST)
+    start_dt = _period_start_date(now_ist, bo_mode, cam_mode)
+    days = (now_ist.date() - start_dt.date()).days + 2
+    if scan_tf == "D":
+        return max(days, 14 if "PM" not in {bo_mode, cam_mode} else 70)
+    return max(days, 10)
+
+
+def _upstox_fetch_range(
+    client,
+    encoded_key: str,
+    interval: str,
+    from_date: str,
+    to_date: str,
+    headers: Dict[str, str],
+    include_intraday: bool = False,
+) -> pd.DataFrame:
+    rows = []
+    try:
+        hist_url = f"https://api.upstox.com/v2/historical-candle/{encoded_key}/{interval}/{to_date}/{from_date}"
+        res_h = client.get(hist_url, headers=headers, timeout=12)
+        if res_h.status_code == 200:
+            rows.extend(res_h.json().get("data", {}).get("candles", []))
+
+        if include_intraday and interval != "day":
+            intra_url = f"https://api.upstox.com/v2/historical-candle/intraday/{encoded_key}/{interval}"
+            res_i = client.get(intra_url, headers=headers, timeout=10)
+            if res_i.status_code == 200:
+                rows.extend(res_i.json().get("data", {}).get("candles", []))
+    except Exception:
+        return pd.DataFrame()
+
+    if not rows:
+        return pd.DataFrame()
+
+    cols = ["timestamp", "open", "high", "low", "close", "volume", "oi"][:len(rows[0])]
+    return pd.DataFrame(rows, columns=cols)[["timestamp", "open", "high", "low", "close"]]
 
 
 def fetch_candles_upstox(
@@ -305,50 +352,62 @@ def fetch_candles_upstox(
     cam_mode: str = "PD",
     session: Optional[requests.Session] = None,
 ) -> pd.DataFrame:
-    """Fetch historical + today's intraday OHLC candles from Upstox v2 API."""
+    """Fetch historical + today's intraday OHLC candles from Upstox v2 API.
+
+    For PM/PW with 5m or 15m scan timeframes (where Upstox caps 1minute history
+    at ~25-30 days), uses a hybrid fetch: 30minute candles for the earlier prior
+    period (exact full-month/week H/L/C) stitched seamlessly with 1minute candles
+    for the recent 24 days (exact 5m/15m BO & Cross timestamps).
+    """
     if not instrument_key or not access_token:
         return pd.DataFrame()
 
     now_ist = datetime.now(IST)
-    lookback = _lookback_days_for_period(bo_mode, cam_mode, scan_tf)
-    if scan_tf in ("5", "15"):
-        api_interval = "1minute"
-        lookback = min(lookback, 25)
-    elif scan_tf in ("30", "60"):
-        api_interval = "30minute"
-    else:
-        api_interval = "day"
+    start_dt = _period_start_date(now_ist, bo_mode, cam_mode)
+    total_days = (now_ist.date() - start_dt.date()).days
 
     encoded_key = quote(instrument_key, safe="")
     to_date = now_ist.strftime("%Y-%m-%d")
-    from_date = (now_ist - timedelta(days=lookback)).strftime("%Y-%m-%d")
+    from_date = start_dt.strftime("%Y-%m-%d")
 
     headers = {"Accept": "application/json", "Authorization": f"Bearer {access_token}"}
     client = session or requests
-    rows = []
 
-    try:
-        hist_url = f"https://api.upstox.com/v2/historical-candle/{encoded_key}/{api_interval}/{to_date}/{from_date}"
-        res_h = client.get(hist_url, headers=headers, timeout=12)
-        if res_h.status_code == 200:
-            candles = res_h.json().get("data", {}).get("candles", [])
-            rows.extend(candles)
+    if scan_tf == "D":
+        df = _upstox_fetch_range(client, encoded_key, "day", from_date, to_date, headers, include_intraday=False)
+        return resample_ohlc(df, scan_tf)
 
-        if api_interval != "day":
-            intra_url = f"https://api.upstox.com/v2/historical-candle/intraday/{encoded_key}/{api_interval}"
-            res_i = client.get(intra_url, headers=headers, timeout=10)
-            if res_i.status_code == 200:
-                candles_i = res_i.json().get("data", {}).get("candles", [])
-                rows.extend(candles_i)
-    except Exception:
+    if scan_tf in ("30", "60"):
+        df = _upstox_fetch_range(client, encoded_key, "30minute", from_date, to_date, headers, include_intraday=True)
+        return resample_ohlc(df, scan_tf)
+
+    # scan_tf in ("5", "15"): Upstox 1minute endpoint is capped at ~25-30 days
+    if total_days <= 24:
+        df = _upstox_fetch_range(client, encoded_key, "1minute", from_date, to_date, headers, include_intraday=True)
+        return resample_ohlc(df, scan_tf)
+
+    split_dt = now_ist - timedelta(days=24)
+    prior_to = (split_dt - timedelta(days=1)).strftime("%Y-%m-%d")
+    recent_from = split_dt.strftime("%Y-%m-%d")
+
+    df_prior = _upstox_fetch_range(client, encoded_key, "30minute", from_date, prior_to, headers, include_intraday=False)
+    df_recent = _upstox_fetch_range(client, encoded_key, "1minute", recent_from, to_date, headers, include_intraday=True)
+
+    parts = []
+    if not df_prior.empty:
+        # Keep prior window at 30m resolution so full-period H/L/C are exact
+        parts.append(resample_ohlc(df_prior, "30"))
+    if not df_recent.empty:
+        df_r = resample_ohlc(df_recent, scan_tf)
+        if parts and not df_r.empty:
+            cutoff = df_r["timestamp"].min()
+            parts[0] = parts[0][parts[0]["timestamp"] < cutoff]
+        parts.append(df_r)
+
+    if not parts:
         return pd.DataFrame()
-
-    if not rows:
-        return pd.DataFrame()
-
-    df = pd.DataFrame(rows, columns=["timestamp", "open", "high", "low", "close", "volume", "oi"][:len(rows[0])])
-    df = df[["timestamp", "open", "high", "low", "close"]]
-    return resample_ohlc(df, scan_tf)
+    combined = pd.concat(parts, ignore_index=True)
+    return combined.sort_values("timestamp").drop_duplicates(subset=["timestamp"], keep="last").reset_index(drop=True)
 
 
 def fetch_candles_definedge(
