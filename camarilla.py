@@ -530,25 +530,11 @@ def analyze_symbol_from_ohlc(
         else pdc
     )
 
-    # Exact Pine Script v6 breakout check: cross vs prior period H/L with min candle body %
-    c_open = float(cur_open) if (cur_open is not None and not pd.isna(cur_open) and cur_open > 0) else ref_close
-    c_close = float(cur_close) if (cur_close is not None and not pd.isna(cur_close) and cur_close > 0) else price
-    c_size_pct = (abs(c_close - c_open) / c_open) * 100.0 if c_open != 0 else 0.0
-
+    # In Camarilla Scanner v2.0, BO column strictly displays breakout timestamps
+    # from intraday candles (f_format_time). Without intraday candles, leave blank
+    # (never inject synthetic text like "PD BO ↑" / "Abv H" / "Blw L").
     bo_dir = 0
     bo_label = ""
-    if c_close > bo_h and ref_close <= bo_h and c_size_pct >= c_size_pct_val:
-        bo_dir = 1
-        bo_label = f"{bo_mode} BO ↑"
-    elif c_close < bo_l and ref_close >= bo_l and c_size_pct >= c_size_pct_val:
-        bo_dir = -1
-        bo_label = f"{bo_mode} BO ↓"
-    elif price > bo_h and c_size_pct >= c_size_pct_val:
-        bo_dir = 1
-        bo_label = "Abv H"
-    elif price < bo_l and c_size_pct >= c_size_pct_val:
-        bo_dir = -1
-        bo_label = "Blw L"
 
     is_inside = evaluate_inside(price, levels, in_l, in_h)
     travel_id, travel_label = get_travel_zone(price, levels)

@@ -384,7 +384,7 @@ def render_header(
         f'<div class="cf-topbar">'
         f'<div>'
         f'<div class="cf-title">Camarilla Filter</div>'
-        f'<div class="cf-subtitle">Multi-Asset Camarilla Scanner · Equities, Sector Indices &amp; F&amp;O ATM Options</div>'
+        f'<div class="cf-subtitle">Multi-Asset Camarilla Scanner · Equities, Sector Indices &amp; Options</div>'
         f'</div>'
         f'<div class="cf-badges">{badges_html}</div>'
         f'</div>',
@@ -428,6 +428,8 @@ DEFAULT_FILTERS: Dict[str, Any] = {
     "show_levels": False,
     "cross_bg_filled": False,
     "layout": "↔️ Split",
+    "min_strike": "1000",
+    "max_lot": "300",
     "chk_tv": True,
     "chk_tp": False,
     "chk_broker": False,
@@ -579,6 +581,21 @@ def render_filter_sidebar() -> Dict[str, Any]:
             key="cfw_layout",
         )
 
+        st.caption("Options Filters")
+        om1, om2 = st.columns(2)
+        min_strike = om1.text_input(
+            "Min Strike",
+            value=str(sf.get("min_strike", "1000")),
+            placeholder=">= Strike",
+            key="cfw_min_strike",
+        )
+        max_lot = om2.text_input(
+            "📦 Max Lot",
+            value=str(sf.get("max_lot", "300")),
+            placeholder="<= Lot",
+            key="cfw_max_lot",
+        )
+
         st.caption("F&O Scrip Columns")
         sc1, sc2, sc3 = st.columns(3)
         chk_tv = sc1.checkbox("TV", value=sf["chk_tv"], key="cfw_tv")
@@ -618,6 +635,8 @@ def render_filter_sidebar() -> Dict[str, Any]:
             "show_levels": show_levels,
             "cross_bg_filled": cross_bg_filled,
             "layout": layout_view,
+            "min_strike": min_strike,
+            "max_lot": max_lot,
             "chk_tv": chk_tv,
             "chk_tp": chk_tp,
             "chk_broker": chk_broker,
@@ -659,6 +678,19 @@ def _build_display_frame(df_raw: pd.DataFrame, sf: Dict[str, Any], include_fo_co
         df = df[df["Symbol"].astype(str).str.lower().str.contains(q, regex=False)]
     if sf["filter_ltp"]:
         df = df[df["LTP"] >= float(sf["ltp_min"])]
+    if include_fo_cols:
+        ms_raw = str(sf.get("min_strike", "")).strip()
+        if ms_raw and "StrikePrice" in df.columns:
+            try:
+                df = df[df["StrikePrice"] >= float(ms_raw)]
+            except ValueError:
+                pass
+        ml_raw = str(sf.get("max_lot", "")).strip()
+        if ml_raw and "Lot Size" in df.columns:
+            try:
+                df = df[df["Lot Size"] <= float(ml_raw)]
+            except ValueError:
+                pass
     if sf["show_travel"] and sf["travel_filter"] != "All":
         df = df[df["Travel"] == sf["travel_filter"]]
     if sf["only_inside"]:
@@ -1003,7 +1035,9 @@ def run_fo_camarilla_scan(
     api_provider: str,
     access_token: str,
     ws_creds: Optional[Dict[str, str]],
+    use_candles: bool,
     fetch_live: bool,
+    auto_fetch_candles: bool = True,
 ) -> pd.DataFrame:
     if df_fo.empty:
         return pd.DataFrame()
@@ -1014,12 +1048,15 @@ def run_fo_camarilla_scan(
     ltp_map: Dict[str, float] = {}
     if access_token:
         cached = st.session_state.get("_ltp_snap_fo", {})
-        if fetch_live or not cached:
+        has_all_keys = isinstance(cached, dict) and all(k in cached for k in all_keys)
+        if fetch_live or not has_all_keys:
             fetched = fetch_ltp(all_keys, access_token, provider=api_provider, ws_creds=ws_creds)
             if fetched:
                 save_ltp_cache(fetched)
-                st.session_state["_ltp_snap_fo"] = fetched
-                ltp_map = fetched
+                merged_ltp = dict(cached) if isinstance(cached, dict) else {}
+                merged_ltp.update(fetched)
+                st.session_state["_ltp_snap_fo"] = merged_ltp
+                ltp_map = merged_ltp
             else:
                 ltp_map = cached or load_ltp_cache()
         else:
@@ -1027,7 +1064,39 @@ def run_fo_camarilla_scan(
     else:
         ltp_map = load_ltp_cache()
 
-    fo_candle_map = st.session_state.get("_fo_candles", {})
+    # Reset option candle cache when timeframe/period/provider changes
+    c_ctx = (api_provider, sf["scan_tf"], sf["bo_period"], sf["cam_period"])
+    if st.session_state.get("_fo_candle_ctx") != c_ctx:
+        st.session_state["_fo_candles"] = {}
+        st.session_state["_fo_candle_ctx"] = c_ctx
+
+    fo_candle_map: Dict[str, pd.DataFrame] = dict(st.session_state.get("_fo_candles", {}))
+    if use_candles and access_token and auto_fetch_candles:
+        missing_recs = [
+            rec for rec in df_fo.to_dict("records")
+            if rec.get(key_field) and rec.get(key_field) not in fo_candle_map
+        ]
+        # Auto-fetch missing intraday candles for scoped groups (keeps response snappy)
+        if missing_recs and (fetch_live or len(missing_recs) <= 60):
+            batch_recs = missing_recs[:60]
+            insts = [
+                {
+                    "symbol": rec[key_field],
+                    "upstox_key": rec["upstox_key"],
+                    "definedge_key": rec["definedge_key"],
+                }
+                for rec in batch_recs
+            ]
+            with st.spinner(f"Fetching intraday candles for {len(insts)} option contracts..."):
+                fetched_c = fetch_candles_batch(
+                    insts, access_token, provider=api_provider,
+                    scan_tf=sf["scan_tf"], bo_mode=sf["bo_period"], cam_mode=sf["cam_period"],
+                    max_workers=8,
+                )
+            if fetched_c:
+                fo_candle_map.update(fetched_c)
+                st.session_state["_fo_candles"] = fo_candle_map
+
     rows = []
     for rec in df_fo.to_dict("records"):
         k = rec.get(key_field, "")
@@ -1299,8 +1368,8 @@ else:
         if "CM_Bhavcopy" in meta and os.path.exists(FILES["CM_Bhavcopy"]):
             st.caption(f"📅 CM Data: {meta['CM_Bhavcopy']}")
 
-        # F&O Bhavcopy for ATM Options Camarilla Scanner
-        st.subheader("2. F&O Bhavcopy (ATM Options)")
+        # F&O Bhavcopy for Options Camarilla Scanner
+        st.subheader("2. Options Bhavcopy (F&O)")
         expiry_type = st.radio("Expiry", ["Current Month", "Next Month"], index=0, horizontal=True)
         target_expiry_idx = 0 if expiry_type == "Current Month" else 1
 
@@ -1372,7 +1441,7 @@ run_every = refresh_interval if auto_refresh else None
 force_refresh = st.session_state.pop("force_refresh_cam", False)
 st.session_state["_outer_ran"] = True
 
-tab_eq, tab_fo = st.tabs(["📈 Equities & Sector Indices", "⚡ F&O ATM Options"])
+tab_eq, tab_fo = st.tabs(["📈 Equities & Sector Indices", "⚡ Options"])
 
 with tab_eq:
     @st.fragment(run_every=run_every)
@@ -1426,7 +1495,7 @@ with tab_eq:
 
 with tab_fo:
     if not os.path.exists(FILES["FO_Bhavcopy"]):
-        st.info("Fetch or upload '2. F&O Bhavcopy (ATM Options)' in the sidebar to run Camarilla scanning on ATM options.")
+        st.info("Fetch or upload '2. Options Bhavcopy (F&O)' in the sidebar to run Camarilla scanning on options.")
     else:
         strike_file = FILES["Strike_Selection"] if os.path.exists(FILES["Strike_Selection"]) else None
         df_fo, target_exp, _ = process_fo_bhavcopy(
@@ -1444,43 +1513,81 @@ with tab_fo:
             def render_fo_tab() -> None:
                 cur_sf = st.session_state.get("cam_filters", dict(DEFAULT_FILTERS))
                 fo_sf = dict(cur_sf, filter_ltp=False)
+
+                opt_scope = st.radio(
+                    "Options Scope",
+                    options=["Selected Group", "All F&O"],
+                    index=0,
+                    horizontal=True,
+                    format_func=lambda x: f"Selected Group ({fo_sf['group_sel']})" if x == "Selected Group" else x,
+                    key="fo_scope_radio",
+                    label_visibility="collapsed",
+                )
+                use_group_scope = opt_scope == "Selected Group"
+                if use_group_scope and fo_sf["group_sel"] != "All Groups":
+                    grp_syms = set(_get_group_symbols(fo_sf["group_sel"]))
+                    scoped_df = df_fo[df_fo["Symbol"].isin(grp_syms)].copy()
+                else:
+                    scoped_df = df_fo.copy()
+
+                # Apply Options Strike / Lot filters before candle fetch so only visible contracts load
+                ms_raw = str(fo_sf.get("min_strike", "")).strip()
+                if ms_raw and "StrikePrice" in scoped_df.columns:
+                    try:
+                        scoped_df = scoped_df[scoped_df["StrikePrice"] >= float(ms_raw)]
+                    except ValueError:
+                        pass
+                ml_raw = str(fo_sf.get("max_lot", "")).strip()
+                if ml_raw and "Lot Size" in scoped_df.columns:
+                    try:
+                        scoped_df = scoped_df[scoped_df["Lot Size"] <= float(ml_raw)]
+                    except ValueError:
+                        pass
+
                 df_res = run_fo_camarilla_scan(
-                    df_fo, fo_sf, api_provider, access_token, ws_creds,
+                    scoped_df, fo_sf, api_provider, access_token, ws_creds,
+                    use_candles=use_candles,
                     fetch_live=force_refresh or (not st.session_state.get("_fo_loaded_once", False)),
+                    auto_fetch_candles=use_group_scope or (len(scoped_df) <= 60),
                 )
                 st.session_state["_fo_loaded_once"] = True
                 exp_str = target_exp.strftime("%d-%b-%Y") if target_exp is not None else ""
 
+                key_field = "upstox_key" if api_provider == "Upstox" else "definedge_key"
+                loaded_c = st.session_state.get("_fo_candles", {})
+                scoped_keys = scoped_df[key_field].dropna().unique().tolist()
+                loaded_cnt = sum(1 for k in scoped_keys if k in loaded_c)
+                missing_recs = [
+                    rec for rec in scoped_df.to_dict("records")
+                    if rec.get(key_field) and rec.get(key_field) not in loaded_c
+                ]
+
                 fc1, fc2 = st.columns([4.2, 1.8], vertical_alignment="center")
                 fc1.caption(
-                    f"F&O Expiry: **{exp_str}** · Camarilla ({fo_sf['cam_period']}) & BO ({fo_sf['bo_period']}, ≥{fo_sf['c_size_pct']:.2f}% body) · "
-                    f"Intraday timestamps loaded: **{len(st.session_state.get('_fo_candles', {}))}**"
+                    f"Options Expiry: **{exp_str}** · TF: **{fo_sf['scan_tf']}** · Camarilla ({fo_sf['cam_period']}) & "
+                    f"BO ({fo_sf['bo_period']}, ≥{fo_sf['c_size_pct']:.2f}% body) · "
+                    f"Timestamps loaded: **{loaded_cnt}/{len(scoped_keys)}**"
                 )
-                if access_token and fc2.button(
-                    "⚡ Scan Intraday BO/Cross",
+                if access_token and missing_recs and fc2.button(
+                    f"⚡ Load Timestamps ({min(len(missing_recs), 60)})",
                     key="fo_scan_candles_btn",
-                    help="Fetch Upstox/Definedge intraday candles for matched F&O options (up to 60 symbols matching Search/Zone filters)",
+                    help="Fetch intraday OHLC candles for remaining option contracts (exact BO & Cross timestamps)",
                     use_container_width=True,
                 ):
-                    key_field = "upstox_key" if api_provider == "Upstox" else "definedge_key"
-                    target_df = df_fo.copy()
-                    if fo_sf["search"].strip():
-                        q = fo_sf["search"].strip().lower()
-                        target_df = target_df[target_df["Symbol"].astype(str).str.lower().str.contains(q, regex=False)]
-                    target_recs = target_df.head(60).to_dict("records")
+                    batch_recs = missing_recs[:60]
                     insts = [
                         {
                             "symbol": rec[key_field],
                             "upstox_key": rec["upstox_key"],
                             "definedge_key": rec["definedge_key"],
                         }
-                        for rec in target_recs
+                        for rec in batch_recs
                     ]
-                    with st.spinner(f"Fetching intraday candles for {len(insts)} F&O contracts..."):
+                    with st.spinner(f"Fetching intraday candles for {len(insts)} option contracts..."):
                         cmap = fetch_candles_batch(
                             insts, access_token, provider=api_provider,
                             scan_tf=fo_sf["scan_tf"], bo_mode=fo_sf["bo_period"], cam_mode=fo_sf["cam_period"],
-                            max_workers=6,
+                            max_workers=8,
                         )
                     merged_c = dict(st.session_state.get("_fo_candles", {}))
                     merged_c.update(cmap)
