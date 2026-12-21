@@ -1243,6 +1243,8 @@ def run_equity_index_scan(
                 ltp_map = merged
             else:
                 ltp_map = cached or load_ltp_cache()
+                if not ltp_map:
+                    st.warning(f"⚠️ Live LTP fetch from {api_provider} returned no data (session/token may be expired). Using latest candle close / Bhavcopy price.")
         else:
             ltp_map = cached
     else:
@@ -1365,6 +1367,8 @@ def run_fo_camarilla_scan(
                 ltp_map = merged_ltp
             else:
                 ltp_map = cached or load_ltp_cache()
+                if not ltp_map:
+                    st.warning(f"⚠️ Live Option LTP fetch from {api_provider} returned no data (session/token may be expired). Using latest option candle close / F&O Bhavcopy price.")
         else:
             ltp_map = cached
     else:

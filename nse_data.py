@@ -108,23 +108,30 @@ def save_api_creds(data_dict: Dict) -> None:
 
 
 def load_ltp_cache() -> Dict[str, float]:
+    """Load only today's (IST) cached LTP snapshot so stale prior-day prices never leak."""
     ensure_data_dir()
     if os.path.exists(LTP_CACHE_FILE):
         try:
             with open(LTP_CACHE_FILE, "r", encoding="utf-8") as f:
-                return json.load(f)
+                data = json.load(f)
+            if isinstance(data, dict) and data.get("date") == get_ist_now().strftime("%Y-%m-%d"):
+                prices = data.get("prices", {})
+                if isinstance(prices, dict):
+                    return prices
         except Exception:
             pass
     return {}
 
 
 def save_ltp_cache(new_data: Dict[str, float]) -> None:
+    """Persist LTP snapshot tagged with today's IST date."""
     ensure_data_dir()
     try:
-        cache = load_ltp_cache()
-        cache.update(new_data)
+        prices = load_ltp_cache()
+        prices.update(new_data)
+        payload = {"date": get_ist_now().strftime("%Y-%m-%d"), "prices": prices}
         with open(LTP_CACHE_FILE, "w", encoding="utf-8") as f:
-            json.dump(cache, f)
+            json.dump(payload, f)
     except Exception:
         pass
 

@@ -281,6 +281,14 @@ def _normalize_candles(df_candles: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
+def _is_market_hours_ist(now_dt: datetime) -> bool:
+    """Return True during NSE cash/F&O live trading hours (Mon-Fri 09:15-15:30 IST)."""
+    if now_dt.weekday() >= 5:
+        return False
+    hm = (now_dt.hour, now_dt.minute)
+    return (9, 15) <= hm <= (15, 30)
+
+
 def analyze_symbol_from_candles(
     symbol: str,
     df_candles: pd.DataFrame,
@@ -416,10 +424,12 @@ def analyze_symbol_from_candles(
         else 0.0
     )
 
-    # Check if live LTP just crossed BO or Camarilla levels beyond the last closed candle
-    now_ms = int(datetime.now(IST).timestamp() * 1000)
+    # Check if live LTP just crossed BO or Camarilla levels during live NSE market hours only
+    now_ist = datetime.now(IST)
+    now_ms = int(now_ist.timestamp() * 1000)
+    is_live_session = bool(live_ltp is not None and live_ltp > 0 and _is_market_hours_ist(now_ist))
     last_open = float(df.iloc[-1]["open"])
-    if live_ltp is not None and live_ltp > 0:
+    if is_live_session:
         if not pd.isna(bo_prev_h) and not pd.isna(bo_prev_l):
             live_c_size_pct = (abs(ltp - last_open) / last_open) * 100.0 if last_open != 0 else 0.0
             if ltp > bo_prev_h and prev_close <= bo_prev_h and live_c_size_pct >= c_size_pct_val:
@@ -429,7 +439,7 @@ def analyze_symbol_from_candles(
                 bo_time_ms = now_ms
                 bo_dir = -1
 
-    if live_ltp is not None and live_ltp > 0 and levels:
+    if is_live_session and levels:
         cr1_val = levels.get(cross1_lvl)
         cr2_val = levels.get(cross2_lvl)
         if cr1_val is not None:
@@ -456,7 +466,7 @@ def analyze_symbol_from_candles(
     c1_pos = 1 if (not pd.isna(c1_val) and ltp > c1_val) else -1
     c2_pos = 1 if (not pd.isna(c2_val) and ltp > c2_val) else -1
 
-    ref_ms = max(last_ts_ms, now_ms) if (live_ltp is not None and live_ltp > 0) else last_ts_ms
+    ref_ms = max(last_ts_ms, now_ms) if is_live_session else last_ts_ms
     c1_recent = bool(c1_time_ms > 0 and (ref_ms - c1_time_ms) <= 900_000)
     c2_recent = bool(c2_time_ms > 0 and (ref_ms - c2_time_ms) <= 900_000)
 
