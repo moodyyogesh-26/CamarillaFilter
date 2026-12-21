@@ -87,6 +87,8 @@ THEMES = {
         "mode_bg": "#eff6ff",
         "mode_border": "#bfdbfe",
         "mode_text": "#1e40af",
+        "dte_bg": "#dbeafe",
+        "dte_text": "#1d4ed8",
         "green_bg": "rgba(16, 185, 129, 0.22)",
         "red_bg": "rgba(239, 68, 68, 0.22)",
         "yellow_bg": "rgba(250, 204, 21, 0.45)",
@@ -115,6 +117,8 @@ THEMES = {
         "mode_bg": "#172554",
         "mode_border": "#1e40af",
         "mode_text": "#93c5fd",
+        "dte_bg": "#1e3a8a",
+        "dte_text": "#bfdbfe",
         "green_bg": "rgba(16, 185, 129, 0.30)",
         "red_bg": "rgba(239, 68, 68, 0.30)",
         "yellow_bg": "rgba(250, 204, 21, 0.38)",
@@ -271,6 +275,23 @@ def inject_theme_css(theme_mode: str) -> None:
     .cf-pill-live {{ background: {t['live_bg']}; border-color: {t['live_border']}; color: {t['live_text']}; }}
     .cf-pill-cached {{ background: {t['cached_bg']}; border-color: {t['cached_border']}; color: {t['cached_text']}; }}
     .cf-pill-mode {{ background: {t['mode_bg']}; border-color: {t['mode_border']}; color: {t['mode_text']}; }}
+    .cf-dte-chip {{
+        background: {t['dte_bg']};
+        color: {t['dte_text']};
+        padding: 1px 7px;
+        border-radius: 999px;
+        font-size: 0.75rem;
+        font-weight: 700;
+    }}
+    .cf-meta-row {{
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+        color: {t['muted']};
+        font-size: 0.85rem;
+        margin: 0.15rem 0 0.35rem 0;
+    }}
     .cf-dot {{ width: 8px; height: 8px; border-radius: 50%; display: inline-block; }}
     .cf-dot-live {{ background: #10b981; animation: cfPulse 2s infinite; }}
     .cf-dot-cached {{ background: #f59e0b; }}
@@ -326,17 +347,109 @@ def inject_theme_css(theme_mode: str) -> None:
         line-height: 1.25;
     }}
     .cf-kpi-sub {{ font-size: 0.75rem; color: {t['muted']}; margin-top: 2px; font-weight: 500; }}
+    /* Aligned Section Header Cards + CSV Button Row */
+    .st-key-hdr_row_cam_fo_ce,
+    .st-key-hdr_row_cam_fo_pe,
+    .st-key-hdr_row_cam_stocks,
+    .st-key-hdr_row_cam_indices {{
+        display: flex !important;
+        flex-direction: row !important;
+        flex-wrap: nowrap !important;
+        align-items: center !important;
+        gap: 8px !important;
+        width: 100% !important;
+        margin: 0.15rem 0 -0.4rem 0 !important;
+    }}
+    .st-key-hdr_row_cam_fo_ce > [data-testid="stElementContainer"],
+    .st-key-hdr_row_cam_fo_pe > [data-testid="stElementContainer"],
+    .st-key-hdr_row_cam_stocks > [data-testid="stElementContainer"],
+    .st-key-hdr_row_cam_indices > [data-testid="stElementContainer"] {{
+        margin: 0 !important;
+        padding: 0 !important;
+        display: flex !important;
+        align-items: center !important;
+    }}
+    .st-key-hdr_row_cam_fo_ce > [data-testid="stElementContainer"]:first-child,
+    .st-key-hdr_row_cam_fo_pe > [data-testid="stElementContainer"]:first-child,
+    .st-key-hdr_row_cam_stocks > [data-testid="stElementContainer"]:first-child,
+    .st-key-hdr_row_cam_indices > [data-testid="stElementContainer"]:first-child {{
+        flex: 1 1 0% !important;
+        width: auto !important;
+        min-width: 0 !important;
+    }}
+    .st-key-hdr_row_cam_fo_ce > [data-testid="stElementContainer"]:last-child,
+    .st-key-hdr_row_cam_fo_pe > [data-testid="stElementContainer"]:last-child,
+    .st-key-hdr_row_cam_stocks > [data-testid="stElementContainer"]:last-child,
+    .st-key-hdr_row_cam_indices > [data-testid="stElementContainer"]:last-child {{
+        flex: 0 0 auto !important;
+        width: auto !important;
+    }}
+    .st-key-hdr_row_cam_fo_ce [data-testid="stMarkdown"],
+    .st-key-hdr_row_cam_fo_pe [data-testid="stMarkdown"],
+    .st-key-hdr_row_cam_stocks [data-testid="stMarkdown"],
+    .st-key-hdr_row_cam_indices [data-testid="stMarkdown"],
+    .st-key-hdr_row_cam_fo_ce [data-testid="stMarkdownContainer"],
+    .st-key-hdr_row_cam_fo_pe [data-testid="stMarkdownContainer"],
+    .st-key-hdr_row_cam_stocks [data-testid="stMarkdownContainer"],
+    .st-key-hdr_row_cam_indices [data-testid="stMarkdownContainer"] {{
+        margin: 0 !important;
+        padding: 0 !important;
+        width: 100% !important;
+        display: flex !important;
+        align-items: center !important;
+    }}
+    .st-key-hdr_row_cam_fo_ce div[data-testid="stDownloadButton"],
+    .st-key-hdr_row_cam_fo_pe div[data-testid="stDownloadButton"],
+    .st-key-hdr_row_cam_stocks div[data-testid="stDownloadButton"],
+    .st-key-hdr_row_cam_indices div[data-testid="stDownloadButton"] {{
+        margin: 0 !important;
+        padding: 0 !important;
+        display: flex !important;
+        align-items: center !important;
+        flex: 0 0 auto !important;
+    }}
+    .st-key-hdr_row_cam_fo_ce div[data-testid="stDownloadButton"] > button,
+    .st-key-hdr_row_cam_fo_pe div[data-testid="stDownloadButton"] > button,
+    .st-key-hdr_row_cam_stocks div[data-testid="stDownloadButton"] > button,
+    .st-key-hdr_row_cam_indices div[data-testid="stDownloadButton"] > button {{
+        height: 44px !important;
+        min-height: 44px !important;
+        padding: 0 14px !important;
+        margin: 0 !important;
+        white-space: nowrap !important;
+        border-radius: 10px !important;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05) !important;
+    }}
     .cf-section-hdr {{
         display: flex;
         align-items: center;
         justify-content: space-between;
-        padding: 8px 14px;
+        gap: 16px;
+        width: 100%;
+        height: 44px;
+        min-height: 44px;
+        box-sizing: border-box;
+        padding: 0 14px;
         border-radius: 10px;
         border: 1px solid {t['border']};
         background: {t['surface']};
-        margin: 0.25rem 0 0.4rem 0;
+        margin: 0;
         font-weight: 700;
+        font-size: 0.98rem;
         color: {t['text']};
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+    }}
+    .cf-section-hdr-ce {{
+        border-left: 4px solid {t['kpi_green']};
+        background: linear-gradient(90deg, {t['live_bg']} 0%, {t['surface']} 55%);
+    }}
+    .cf-section-hdr-pe {{
+        border-left: 4px solid {t['kpi_red']};
+        background: linear-gradient(90deg, {t['red_bg']} 0%, {t['surface']} 55%);
+    }}
+    .cf-section-hdr-spot {{
+        border-left: 4px solid {t['kpi_blue']};
+        background: linear-gradient(90deg, {t['mode_bg']} 0%, {t['surface']} 55%);
     }}
     .cf-count-pill {{
         background: {t['surface_alt']};
@@ -346,6 +459,22 @@ def inject_theme_css(theme_mode: str) -> None:
         border-radius: 999px;
         font-size: 0.78rem;
         font-weight: 700;
+        white-space: nowrap;
+    }}
+    .cf-count-pill-ce {{
+        background: {t['live_bg']};
+        border-color: {t['live_border']};
+        color: {t['live_text']};
+    }}
+    .cf-count-pill-pe {{
+        background: {t['red_bg']};
+        border-color: {t['kpi_red']};
+        color: {t['kpi_red']};
+    }}
+    .cf-count-pill-spot {{
+        background: {t['mode_bg']};
+        border-color: {t['mode_border']};
+        color: {t['mode_text']};
     }}
 </style>
 """, unsafe_allow_html=True)
@@ -436,7 +565,7 @@ DEFAULT_FILTERS: Dict[str, Any] = {
 }
 
 
-def render_filter_sidebar() -> Dict[str, Any]:
+def render_filter_sidebar(show_options_controls: bool = False) -> Dict[str, Any]:
     """Docked right sidebar containing all Camarilla Scanner v2.0 filters & columns."""
     if "cam_filters" not in st.session_state:
         st.session_state["cam_filters"] = dict(DEFAULT_FILTERS)
@@ -459,13 +588,52 @@ def render_filter_sidebar() -> Dict[str, Any]:
             st.rerun()
 
         st.markdown("---")
-        search = st.text_input("🔍 Search", value=sf["search"], placeholder="Symbol...", key="cfw_search")
+        search = st.text_input(
+            "🔍 Search",
+            value=sf["search"],
+            placeholder="Symbol...",
+            help="Filter rows matching this symbol name (case-insensitive).",
+            key="cfw_search",
+        )
+
+        if show_options_controls:
+            with st.container(key="options_only_filters"):
+                layout_opts = ["↔️ Split", "📈 CE Max", "📉 PE Max"]
+                layout_view = st.radio(
+                    "Layout",
+                    options=layout_opts,
+                    index=layout_opts.index(sf["layout"]) if sf.get("layout") in layout_opts else 0,
+                    help="Split shows Calls & Puts side by side; CE Max / PE Max expands one side full width.",
+                    key="cfw_layout",
+                )
+
+                st.caption("Options Filters")
+                om1, om2 = st.columns(2)
+                min_strike = om1.text_input(
+                    "Min Strike",
+                    value=str(sf.get("min_strike", "1000")),
+                    placeholder=">= Strike",
+                    help="Show only option contracts with Strike Price >= this value. Leave blank to disable.",
+                    key="cfw_min_strike",
+                )
+                max_lot = om2.text_input(
+                    "📦 Max Lot",
+                    value=str(sf.get("max_lot", "300")),
+                    placeholder="<= Lot",
+                    help="Show only option contracts with Lot Size <= this value. Leave blank to disable.",
+                    key="cfw_max_lot",
+                )
+        else:
+            layout_view = sf.get("layout", "↔️ Split")
+            min_strike = str(sf.get("min_strike", "1000"))
+            max_lot = str(sf.get("max_lot", "300"))
 
         g_list = list(STOCK_GROUPS.keys()) + ["All Groups"]
         group_sel = st.selectbox(
             "Stock Group",
             options=g_list,
             index=g_list.index(sf["group_sel"]) if sf["group_sel"] in g_list else 0,
+            help="Sector/alpha stock basket used when 'Selected Group' scope is active.",
             key="cfw_group",
         )
         c1, c2 = st.columns(2)
@@ -473,12 +641,14 @@ def render_filter_sidebar() -> Dict[str, Any]:
             "Scan TF",
             options=SCAN_TF_OPTIONS,
             index=SCAN_TF_OPTIONS.index(sf["scan_tf"]) if sf["scan_tf"] in SCAN_TF_OPTIONS else 3,
+            help="Candle timeframe (minutes, or D = Daily) used to detect BO and Cross timestamps.",
             key="cfw_tf",
         )
         sort_sel = c2.selectbox(
             "Sort By",
             options=SORT_OPTIONS,
             index=SORT_OPTIONS.index(sf["sort_sel"]) if sf["sort_sel"] in SORT_OPTIONS else 0,
+            help="Column order for sorting rows (timestamps & % CHG descending; Alphabetical & % Diff ascending).",
             key="cfw_sort",
         )
 
@@ -487,120 +657,224 @@ def render_filter_sidebar() -> Dict[str, Any]:
             "Camarilla TF",
             options=PERIOD_OPTIONS,
             index=PERIOD_OPTIONS.index(sf["cam_period"]) if sf["cam_period"] in PERIOD_OPTIONS else 0,
+            help="Resolution for all Camarilla levels (H1-H6, L1-L6): PD = Previous Day, PW = Previous Week, PM = Previous Month.",
             key="cfw_cam_p",
         )
         bo_period = p2.selectbox(
             "BO High/Low",
             options=PERIOD_OPTIONS,
             index=PERIOD_OPTIONS.index(sf["bo_period"]) if sf["bo_period"] in PERIOD_OPTIONS else 0,
+            help="Prior period High/Low used for Breakout (BO) detection: PD = Previous Day, PW = Previous Week, PM = Previous Month.",
             key="cfw_bo_p",
         )
         c_size_pct = st.number_input(
             "BO Candle Size (%)", min_value=0.0, max_value=20.0, value=float(sf["c_size_pct"]),
-            step=0.05, format="%.2f", key="cfw_csize",
+            step=0.05, format="%.2f",
+            help="Minimum candle body size (%) — |Close - Open| / Open × 100 — required to confirm a BO signal.",
+            key="cfw_csize",
         )
 
         st.markdown("---")
         st.caption("Filter Conditions")
-        lt1, lt2 = st.columns([1.0, 1.1], vertical_alignment="center")
-        filter_ltp = lt1.checkbox("LTP Abv", value=sf["filter_ltp"], key="cfw_flt_ltp")
-        ltp_min = lt2.number_input("Min LTP", value=float(sf["ltp_min"]), step=50.0, label_visibility="collapsed", key="cfw_ltp_min")
+        if not show_options_controls:
+            lt1, lt2 = st.columns([1.0, 1.1], vertical_alignment="center")
+            filter_ltp = lt1.checkbox(
+                "LTP Abv",
+                value=sf["filter_ltp"],
+                help="Show only stocks/indices whose LTP is greater than or equal to the minimum price.",
+                key="cfw_flt_ltp",
+            )
+            ltp_min = lt2.number_input(
+                "Min LTP", value=float(sf["ltp_min"]), step=50.0,
+                label_visibility="collapsed",
+                help="Minimum LTP threshold when 'LTP Abv' is enabled.",
+                key="cfw_ltp_min",
+            )
+        else:
+            filter_ltp = sf["filter_ltp"]
+            ltp_min = float(sf["ltp_min"])
 
         tr1, tr2 = st.columns([1.0, 1.1], vertical_alignment="center")
-        show_travel = tr1.checkbox("Travel", value=sf["show_travel"], key="cfw_show_travel")
+        show_travel = tr1.checkbox(
+            "Travel",
+            value=sf["show_travel"],
+            help="Show the Travel column indicating which Camarilla zone price is currently trading inside.",
+            key="cfw_show_travel",
+        )
         travel_filter = tr2.selectbox(
             "Travel Zone", options=TRAVEL_OPTIONS,
             index=TRAVEL_OPTIONS.index(sf["travel_filter"]) if sf["travel_filter"] in TRAVEL_OPTIONS else 0,
-            label_visibility="collapsed", key="cfw_travel_flt",
+            label_visibility="collapsed",
+            help="Filter rows to a specific Camarilla Travel zone (or 'All').",
+            key="cfw_travel_flt",
         )
 
         cr1a, cr1b = st.columns([1.0, 1.1], vertical_alignment="center")
-        show_cross1 = cr1a.checkbox("Cross 1", value=sf["show_cross1"], key="cfw_show_c1")
+        show_cross1 = cr1a.checkbox(
+            "Cross 1",
+            value=sf["show_cross1"],
+            help="Show first Camarilla crossover timestamp column (green = bullish cross, red = bearish cross, yellow = within 15 min).",
+            key="cfw_show_c1",
+        )
         cross1_lvl = cr1b.selectbox(
             "Cross 1 Level", options=LEVEL_NAMES,
             index=LEVEL_NAMES.index(sf["cross1_lvl"]) if sf["cross1_lvl"] in LEVEL_NAMES else 2,
-            label_visibility="collapsed", key="cfw_c1_lvl",
+            label_visibility="collapsed",
+            help="Camarilla level tracked in the Cross 1 column.",
+            key="cfw_c1_lvl",
         )
 
         cr2a, cr2b = st.columns([1.0, 1.1], vertical_alignment="center")
-        show_cross2 = cr2a.checkbox("Cross 2", value=sf["show_cross2"], key="cfw_show_c2")
+        show_cross2 = cr2a.checkbox(
+            "Cross 2",
+            value=sf["show_cross2"],
+            help="Show second Camarilla crossover timestamp column (green = bullish cross, red = bearish cross, yellow = within 15 min).",
+            key="cfw_show_c2",
+        )
         cross2_lvl = cr2b.selectbox(
             "Cross 2 Level", options=LEVEL_NAMES,
             index=LEVEL_NAMES.index(sf["cross2_lvl"]) if sf["cross2_lvl"] in LEVEL_NAMES else 9,
-            label_visibility="collapsed", key="cfw_c2_lvl",
+            label_visibility="collapsed",
+            help="Camarilla level tracked in the Cross 2 column.",
+            key="cfw_c2_lvl",
         )
 
-        show_inside = st.checkbox("Inside Column", value=sf["show_inside"], key="cfw_show_ins")
+        show_inside = st.checkbox(
+            "Inside Column",
+            value=sf["show_inside"],
+            help="Show 'Yes' (purple highlight) when price is inside the selected Camarilla range (or Abv / Blw a level).",
+            key="cfw_show_ins",
+        )
         in1, in2 = st.columns(2)
         ins_lvl_low = in1.selectbox(
             "Inside Low", options=INSIDE_LOW_OPTIONS,
             index=INSIDE_LOW_OPTIONS.index(sf["ins_lvl_low"]) if sf["ins_lvl_low"] in INSIDE_LOW_OPTIONS else 9,
+            help="Lower bound for the Inside check (choose 'Abv' to test price above Inside High).",
             key="cfw_in_l",
         )
         ins_lvl_high = in2.selectbox(
             "Inside High", options=INSIDE_HIGH_OPTIONS,
             index=INSIDE_HIGH_OPTIONS.index(sf["ins_lvl_high"]) if sf["ins_lvl_high"] in INSIDE_HIGH_OPTIONS else 3,
+            help="Upper bound for the Inside check (choose 'Blw' to test price below Inside Low).",
             key="cfw_in_h",
         )
-        only_inside = st.checkbox("Only show Inside = Yes", value=sf["only_inside"], key="cfw_only_ins")
+        only_inside = st.checkbox(
+            "Only show Inside = Yes",
+            value=sf["only_inside"],
+            help="Hide rows that do not satisfy the Inside range condition.",
+            key="cfw_only_ins",
+        )
 
-        show_pdiff = st.checkbox("% Diff Column", value=sf["show_pdiff"], key="cfw_show_pdiff")
+        show_pdiff = st.checkbox(
+            "% Diff Column",
+            value=sf["show_pdiff"],
+            help="Show the percentage gap between the two selected Camarilla levels (useful for spotting tight ranges).",
+            key="cfw_show_pdiff",
+        )
         pd1, pd2 = st.columns(2)
         pdiff_lvl1 = pd1.selectbox(
             "Diff Level 1", options=LEVEL_NAMES,
             index=LEVEL_NAMES.index(sf["pdiff_lvl1"]) if sf["pdiff_lvl1"] in LEVEL_NAMES else 3,
+            help="First Camarilla level for the % Diff calculation.",
             key="cfw_pd1",
         )
         pdiff_lvl2 = pd2.selectbox(
             "Diff Level 2", options=LEVEL_NAMES,
             index=LEVEL_NAMES.index(sf["pdiff_lvl2"]) if sf["pdiff_lvl2"] in LEVEL_NAMES else 8,
+            help="Second Camarilla level for the % Diff calculation (base denominator).",
             key="cfw_pd2",
         )
         hl1, hl2 = st.columns([1.2, 1.0], vertical_alignment="center")
-        hl_pdiff = hl1.checkbox("Highlight < %", value=sf["hl_pdiff"], key="cfw_hl_pdiff")
-        hl_pdiff_val = hl2.number_input("HL Val", value=float(sf["hl_pdiff_val"]), step=0.1, label_visibility="collapsed", key="cfw_hl_val")
+        hl_pdiff = hl1.checkbox(
+            "Highlight < %",
+            value=sf["hl_pdiff"],
+            help="Highlight % Diff cells in purple when smaller than the threshold value.",
+            key="cfw_hl_pdiff",
+        )
+        hl_pdiff_val = hl2.number_input(
+            "HL Val", value=float(sf["hl_pdiff_val"]), step=0.1,
+            label_visibility="collapsed",
+            help="Threshold percentage for highlighting tight % Diff values.",
+            key="cfw_hl_val",
+        )
 
         st.markdown("---")
         st.caption("Table Display")
-        d1, d2 = st.columns(2)
-        show_stock_tb = d1.checkbox("Stocks Table", value=sf["show_stock_tb"], key="cfw_tb_stock")
-        show_idx_tb = d2.checkbox("Indices Table", value=sf["show_idx_tb"], key="cfw_tb_idx")
+        if not show_options_controls:
+            d1, d2 = st.columns(2)
+            show_stock_tb = d1.checkbox(
+                "Stocks Table",
+                value=sf["show_stock_tb"],
+                help="Show or hide the Stocks scanner table.",
+                key="cfw_tb_stock",
+            )
+            show_idx_tb = d2.checkbox(
+                "Indices Table",
+                value=sf["show_idx_tb"],
+                help="Show or hide the 13 NSE Sector Indices table.",
+                key="cfw_tb_idx",
+            )
+        else:
+            show_stock_tb = sf["show_stock_tb"]
+            show_idx_tb = sf["show_idx_tb"]
         d3, d4 = st.columns(2)
-        show_ltp = d3.checkbox("Show LTP", value=sf["show_ltp"], key="cfw_ltp")
-        show_percent = d4.checkbox("Show % CHG", value=sf["show_percent"], key="cfw_pct")
+        show_ltp = d3.checkbox(
+            "Show LTP",
+            value=sf["show_ltp"],
+            help="Display the Last Traded Price (LTP) column.",
+            key="cfw_ltp",
+        )
+        show_percent = d4.checkbox(
+            "Show % CHG",
+            value=sf["show_percent"],
+            help="Display the % change column vs previous day close (green = positive, red = negative).",
+            key="cfw_pct",
+        )
         d5, d6 = st.columns(2)
-        show_bo = d5.checkbox("Show BO", value=sf["show_bo"], key="cfw_bo")
-        show_levels = d6.checkbox("H3-H6 / L3-L6", value=sf["show_levels"], key="cfw_lvls")
-        cross_bg_filled = st.checkbox("Cross Rows Filled", value=sf["cross_bg_filled"], key="cfw_cross_fill")
-
-        layout_opts = ["↔️ Split", "📈 CE Max", "📉 PE Max"]
-        layout_view = st.radio(
-            "Layout",
-            options=layout_opts,
-            index=layout_opts.index(sf["layout"]) if sf.get("layout") in layout_opts else 0,
-            key="cfw_layout",
+        show_bo = d5.checkbox(
+            "Show BO",
+            value=sf["show_bo"],
+            help="Display the Breakout (BO) timestamp column for the selected BO High/Low period.",
+            key="cfw_bo",
+        )
+        show_levels = d6.checkbox(
+            "H3-H6 / L3-L6",
+            value=sf["show_levels"],
+            help="Display the numeric Camarilla price levels H6, H5, H4, H3, L3, L4, L5, and L6.",
+            key="cfw_lvls",
+        )
+        cross_bg_filled = st.checkbox(
+            "Cross Rows Filled",
+            value=sf["cross_bg_filled"],
+            help="ON = Color every row in Cross columns by LTP vs level (even without a cross today). OFF = Color only rows that have a crossover timestamp.",
+            key="cfw_cross_fill",
         )
 
-        st.caption("Options Filters")
-        om1, om2 = st.columns(2)
-        min_strike = om1.text_input(
-            "Min Strike",
-            value=str(sf.get("min_strike", "1000")),
-            placeholder=">= Strike",
-            key="cfw_min_strike",
-        )
-        max_lot = om2.text_input(
-            "📦 Max Lot",
-            value=str(sf.get("max_lot", "300")),
-            placeholder="<= Lot",
-            key="cfw_max_lot",
-        )
-
-        st.caption("F&O Scrip Columns")
-        sc1, sc2, sc3 = st.columns(3)
-        chk_tv = sc1.checkbox("TV", value=sf["chk_tv"], key="cfw_tv")
-        chk_tp = sc2.checkbox("TP", value=sf["chk_tp"], key="cfw_tp")
-        chk_broker = sc3.checkbox("Broker", value=sf["chk_broker"], key="cfw_broker")
+        if show_options_controls:
+            st.caption("F&O Scrip Columns")
+            sc1, sc2, sc3 = st.columns(3)
+            chk_tv = sc1.checkbox(
+                "TV",
+                value=sf["chk_tv"],
+                help="Show TradingView-formatted option symbol column (e.g., SBIN261229C1110,).",
+                key="cfw_tv",
+            )
+            chk_tp = sc2.checkbox(
+                "TP",
+                value=sf["chk_tp"],
+                help="Show Trade Point-formatted option symbol column.",
+                key="cfw_tp",
+            )
+            chk_broker = sc3.checkbox(
+                "Broker",
+                value=sf["chk_broker"],
+                help="Show Broker-formatted option symbol column (e.g., SBIN DEC 1110 CE).",
+                key="cfw_broker",
+            )
+        else:
+            chk_tv = sf["chk_tv"]
+            chk_tp = sf["chk_tp"]
+            chk_broker = sf["chk_broker"]
 
         st.session_state["cam_filters"] = {
             "search": search,
@@ -756,21 +1030,29 @@ def _render_styled_table(title: str, df_raw: pd.DataFrame, sf: Dict[str, Any], k
     fname = f"{key_prefix}_{ts}.csv"
     csv_bytes = disp.to_csv(index=True).encode("utf-8") if not disp.empty else b""
 
-    c_hdr, c_btn = st.columns([5.0, 1.0], vertical_alignment="center")
-    c_hdr.markdown(
-        f'<div class="cf-section-hdr"><span>{title}</span>'
-        f'<span class="cf-count-pill">{len(disp)} rows</span></div>',
-        unsafe_allow_html=True,
-    )
-    c_btn.download_button(
-        "📥 CSV",
-        data=csv_bytes,
-        file_name=fname,
-        mime="text/csv",
-        key=f"dl_{key_prefix}",
-        disabled=disp.empty,
-        use_container_width=True,
-    )
+    if key_prefix == "cam_fo_ce":
+        hdr_cls, pill_cls = "cf-section-hdr cf-section-hdr-ce", "cf-count-pill cf-count-pill-ce"
+    elif key_prefix == "cam_fo_pe":
+        hdr_cls, pill_cls = "cf-section-hdr cf-section-hdr-pe", "cf-count-pill cf-count-pill-pe"
+    else:
+        hdr_cls, pill_cls = "cf-section-hdr cf-section-hdr-spot", "cf-count-pill cf-count-pill-spot"
+
+    with st.container(horizontal=True, vertical_alignment="center", gap="small", key=f"hdr_row_{key_prefix}"):
+        st.markdown(
+            f'<div class="{hdr_cls}"><span>{title}</span>'
+            f'<span class="{pill_cls}">{len(disp)} rows</span></div>',
+            unsafe_allow_html=True,
+            width="stretch",
+        )
+        st.download_button(
+            "📥 CSV",
+            data=csv_bytes,
+            file_name=fname,
+            mime="text/csv",
+            key=f"dl_{key_prefix}",
+            disabled=disp.empty,
+            help=f"Download as {fname}",
+        )
 
     if disp.empty:
         st.info("No matching symbols for the current filters.")
@@ -845,7 +1127,7 @@ def _render_styled_table(title: str, df_raw: pd.DataFrame, sf: Dict[str, Any], k
     )
 
 
-def _render_kpis(df_raw: pd.DataFrame, sf: Dict[str, Any]) -> None:
+def _render_kpis(df_raw: pd.DataFrame, sf: Dict[str, Any], scope_label: Optional[str] = None) -> None:
     df = df_raw[df_raw["HasData"] == True].copy() if not df_raw.empty else pd.DataFrame()  # noqa: E712
     total = len(df)
     abv_h4 = int((df["LTP"] >= df["H4"]).sum()) if total and "H4" in df.columns else 0
@@ -861,7 +1143,7 @@ def _render_kpis(df_raw: pd.DataFrame, sf: Dict[str, Any]) -> None:
         top_sub = f"{top_row['% CHG']:+.2f}%"
 
     chips = [
-        f"Group: {sf['group_sel']}",
+        f"Group: {scope_label or sf['group_sel']}",
         f"TF: {sf['scan_tf']}",
         f"Cam: {sf['cam_period']}",
         f"BO: {sf['bo_period']} ({sf['c_size_pct']:.2f}%)",
@@ -920,6 +1202,14 @@ def _get_group_symbols(group_sel: str) -> List[str]:
     return STOCK_GROUPS.get(group_sel, [])
 
 
+def _get_all_fo_stock_symbols(fo_df: pd.DataFrame) -> List[str]:
+    """Return sorted unique underlying equity symbols present in NSE_FO."""
+    if fo_df.empty or "underlying_symbol" not in fo_df.columns:
+        return []
+    syms = fo_df["underlying_symbol"].dropna().astype(str).str.upper().str.strip().unique().tolist()
+    return sorted(syms)
+
+
 def run_equity_index_scan(
     instruments: List[Dict[str, str]],
     sf: Dict[str, Any],
@@ -930,6 +1220,7 @@ def run_equity_index_scan(
     cm_ohlc_map: Dict[str, Dict[str, float]],
     fetch_live: bool,
     cache_label: str,
+    auto_fetch_candles: bool = True,
 ) -> pd.DataFrame:
     if not instruments:
         return pd.DataFrame()
@@ -957,23 +1248,38 @@ def run_equity_index_scan(
     else:
         ltp_map = load_ltp_cache()
 
-    candle_map: Dict[str, pd.DataFrame] = {}
-    if use_candles and access_token:
-        c_sig = (
-            cache_label, api_provider, sf["scan_tf"], sf["bo_period"], sf["cam_period"],
-            tuple(i["symbol"] for i in instruments),
-        )
-        c_store_key = f"_candles_{cache_label}"
-        if fetch_live or st.session_state.get(f"_csig_{cache_label}") != c_sig:
-            candle_map = fetch_candles_batch(
-                instruments, access_token, provider=api_provider,
-                scan_tf=sf["scan_tf"], bo_mode=sf["bo_period"], cam_mode=sf["cam_period"],
-            )
-            if candle_map:
-                st.session_state[c_store_key] = candle_map
-                st.session_state[f"_csig_{cache_label}"] = c_sig
+    c_ctx = (cache_label, api_provider, sf["scan_tf"], sf["bo_period"], sf["cam_period"])
+    c_store_key = f"_candles_{cache_label}"
+    c_ctx_key = f"_cctx_{cache_label}"
+    if st.session_state.get(c_ctx_key) != c_ctx:
+        st.session_state[c_store_key] = {}
+        st.session_state[c_ctx_key] = c_ctx
+
+    candle_map: Dict[str, pd.DataFrame] = dict(st.session_state.get(c_store_key, {}))
+    if use_candles and access_token and auto_fetch_candles:
+        missing_insts = [i for i in instruments if i["symbol"] not in candle_map]
+        if fetch_live and len(instruments) <= 60:
+            target_insts = instruments
+        elif missing_insts:
+            # Prioritize symbols passing LTP filter when batching large universes
+            if sf.get("filter_ltp"):
+                min_l = float(sf.get("ltp_min", 0.0))
+                filtered_missing = [i for i in missing_insts if ltp_map.get(i[key_field], 0.0) >= min_l]
+                if filtered_missing:
+                    missing_insts = filtered_missing
+            target_insts = missing_insts[:60]
         else:
-            candle_map = st.session_state.get(c_store_key, {})
+            target_insts = []
+
+        if target_insts:
+            with st.spinner(f"Fetching intraday candles for {len(target_insts)} {cache_label}..."):
+                fetched_c = fetch_candles_batch(
+                    target_insts, access_token, provider=api_provider,
+                    scan_tf=sf["scan_tf"], bo_mode=sf["bo_period"], cam_mode=sf["cam_period"],
+                )
+            if fetched_c:
+                candle_map.update(fetched_c)
+                st.session_state[c_store_key] = candle_map
 
     rows = []
     for inst in instruments:
@@ -1429,7 +1735,6 @@ else:
 ensure_fresh_nse_json()
 eq_df, idx_df, fo_json_df = load_nse_instruments()
 
-sf = render_filter_sidebar()
 mode_label = "Intraday Candles + LTP" if (use_candles and access_token) else "Bhavcopy / EOD"
 render_header(provider=api_provider, is_live=bool(access_token), data_mode=mode_label)
 
@@ -1441,7 +1746,13 @@ run_every = refresh_interval if auto_refresh else None
 force_refresh = st.session_state.pop("force_refresh_cam", False)
 st.session_state["_outer_ran"] = True
 
-tab_eq, tab_fo = st.tabs(["📈 Spot & Indices", "⚡ Options"])
+tab_eq, tab_fo = st.tabs(
+    ["📈 Spot & Indices", "⚡ Options"],
+    key="main_section_tabs",
+    on_change="rerun",
+)
+is_options_tab = st.session_state.get("main_section_tabs") == "⚡ Options"
+sf = render_filter_sidebar(show_options_controls=is_options_tab)
 
 with tab_eq:
     @st.fragment(run_every=run_every)
@@ -1463,16 +1774,70 @@ with tab_eq:
             return
 
         if cur_sf["show_stock_tb"]:
-            stock_syms = _get_group_symbols(cur_sf["group_sel"])
+            spot_scope = st.radio(
+                "Spot Scope",
+                options=["Selected Group", "All Spot"],
+                index=0,
+                horizontal=True,
+                format_func=lambda x: f"Selected Group ({cur_sf['group_sel']})" if x == "Selected Group" else x,
+                key="spot_scope_radio",
+                label_visibility="collapsed",
+            )
+            use_spot_group = spot_scope == "Selected Group"
+            if use_spot_group:
+                stock_syms = _get_group_symbols(cur_sf["group_sel"])
+                scope_label = cur_sf["group_sel"]
+            else:
+                stock_syms = _get_all_fo_stock_symbols(fo_json_df)
+                scope_label = "All Spot"
+
             stock_insts = resolve_stock_instruments(stock_syms, eq_df)
             df_stocks = run_equity_index_scan(
                 stock_insts, cur_sf, api_provider, access_token, ws_creds,
                 use_candles=use_candles, cm_ohlc_map=cm_ohlc_map,
                 fetch_live=should_fetch, cache_label="stocks",
+                auto_fetch_candles=(use_spot_group and cur_sf["group_sel"] != "All Groups") or len(stock_insts) <= 60,
             )
-            _render_kpis(df_stocks, cur_sf)
+
+            # Show timestamp load status + batch loader for All F&O universe
+            loaded_spot_c = st.session_state.get("_candles_stocks", {})
+            spot_ltp_map = st.session_state.get("_ltp_snap_stocks", {})
+            key_field = "upstox_key" if api_provider == "Upstox" else "definedge_key"
+            missing_spot = [i for i in stock_insts if i["symbol"] not in loaded_spot_c]
+            if cur_sf.get("filter_ltp"):
+                min_l = float(cur_sf.get("ltp_min", 0.0))
+                flt_missing = [i for i in missing_spot if spot_ltp_map.get(i[key_field], 0.0) >= min_l]
+                if flt_missing:
+                    missing_spot = flt_missing
+            loaded_spot_cnt = sum(1 for i in stock_insts if i["symbol"] in loaded_spot_c)
+
+            if not use_spot_group or cur_sf["group_sel"] == "All Groups":
+                sc1, sc2 = st.columns([4.2, 1.8], vertical_alignment="center")
+                sc1.caption(
+                    f"Scope: **{scope_label}** ({len(stock_insts)} F&O stocks) · TF: **{cur_sf['scan_tf']}** · "
+                    f"Timestamps loaded: **{loaded_spot_cnt}/{len(stock_insts)}**"
+                )
+                if access_token and missing_spot and sc2.button(
+                    f"⚡ Load Timestamps ({min(len(missing_spot), 60)})",
+                    key="spot_scan_candles_btn",
+                    help="Fetch intraday OHLC candles for remaining F&O stocks (prioritizing stocks passing LTP Abv filter)",
+                    use_container_width=True,
+                ):
+                    batch = missing_spot[:60]
+                    with st.spinner(f"Fetching intraday candles for {len(batch)} F&O stocks..."):
+                        fetched_c = fetch_candles_batch(
+                            batch, access_token, provider=api_provider,
+                            scan_tf=cur_sf["scan_tf"], bo_mode=cur_sf["bo_period"], cam_mode=cur_sf["cam_period"],
+                            max_workers=8,
+                        )
+                    merged_c = dict(loaded_spot_c)
+                    merged_c.update(fetched_c)
+                    st.session_state["_candles_stocks"] = merged_c
+                    st.rerun()
+
+            _render_kpis(df_stocks, cur_sf, scope_label=scope_label)
             _render_styled_table(
-                f"STOCKS: {cur_sf['group_sel']}  |  TF: {cur_sf['scan_tf']}",
+                f"STOCKS: {scope_label}  |  TF: {cur_sf['scan_tf']}",
                 df_stocks, cur_sf, key_prefix="cam_stocks", include_fo_cols=False,
             )
 
@@ -1563,10 +1928,23 @@ with tab_fo:
                 ]
 
                 fc1, fc2 = st.columns([4.2, 1.8], vertical_alignment="center")
-                fc1.caption(
-                    f"Options Expiry: **{exp_str}** · TF: **{fo_sf['scan_tf']}** · Camarilla ({fo_sf['cam_period']}) & "
-                    f"BO ({fo_sf['bo_period']}, ≥{fo_sf['c_size_pct']:.2f}% body) · "
-                    f"Timestamps loaded: **{loaded_cnt}/{len(scoped_keys)}**"
+                expiry_pill_html = ""
+                if target_exp is not None:
+                    exp_date = pd.to_datetime(target_exp).date()
+                    days_left = max(0, (exp_date - get_ist_now().date()).days)
+                    expiry_pill_html = (
+                        f'<span class="cf-pill cf-pill-mode">'
+                        f'<span class="cf-dte-chip">{days_left} DTE</span>'
+                        f'📅 {exp_str}</span>'
+                    )
+                fc1.markdown(
+                    f'<div class="cf-meta-row">'
+                    f'{expiry_pill_html}'
+                    f'<span>TF: <strong>{fo_sf["scan_tf"]}</strong> · Camarilla ({fo_sf["cam_period"]}) &amp; '
+                    f'BO ({fo_sf["bo_period"]}, ≥{fo_sf["c_size_pct"]:.2f}% body) · '
+                    f'Timestamps loaded: <strong>{loaded_cnt}/{len(scoped_keys)}</strong></span>'
+                    f'</div>',
+                    unsafe_allow_html=True,
                 )
                 if access_token and missing_recs and fc2.button(
                     f"⚡ Load Timestamps ({min(len(missing_recs), 60)})",
