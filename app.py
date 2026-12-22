@@ -1698,6 +1698,9 @@ else:
             else:
                 st.error("No F&O Bhavcopy found.")
         _render_manual_upload("Strike_Selection", "Upload Strike Selection (CSV/ZIP)", "fo_strike_up", "Strike Selection")
+        meta = load_meta()
+        if "Strike_Selection" in meta and os.path.exists(FILES["Strike_Selection"]):
+            st.caption(f"📅 Strike Data: {meta['Strike_Selection']}")
 
         fo_range = st.date_input(
             "F&O OHLC Date / Range",
@@ -1759,244 +1762,246 @@ is_options_tab = st.session_state.get("main_section_tabs") == "⚡ Options"
 sf = render_filter_sidebar(show_options_controls=is_options_tab)
 
 with tab_eq:
-    @st.fragment(run_every=run_every)
-    def render_eq_tab() -> None:
-        outer_ran = st.session_state.pop("_outer_ran", False)
-        should_fetch = force_refresh or (not outer_ran) or (not st.session_state.get("_eq_loaded_once", False))
-        st.session_state["_eq_loaded_once"] = True
+    if not is_options_tab:
+        @st.fragment(run_every=run_every)
+        def render_eq_tab() -> None:
+            outer_ran = st.session_state.pop("_outer_ran", False)
+            should_fetch = force_refresh or (not outer_ran) or (not st.session_state.get("_eq_loaded_once", False))
+            st.session_state["_eq_loaded_once"] = True
 
-        cur_sf = st.session_state.get("cam_filters", dict(DEFAULT_FILTERS))
-        cm_ohlc_map = extract_cm_ohlc_from_bhavcopy(
-            FILES["CM_Bhavcopy"], cam_mode=cur_sf["cam_period"], bo_mode=cur_sf["bo_period"]
-        )
-
-        if not access_token and not cm_ohlc_map:
-            st.warning(
-                "No live API session and no CM Bhavcopy loaded. Log in via Definedge/Upstox "
-                "OR click Fetch under '1. Equity (CM) Bhavcopy' in the sidebar."
-            )
-            return
-
-        if cur_sf["show_stock_tb"]:
-            spot_scope = st.radio(
-                "Spot Scope",
-                options=["Selected Group", "All Spot"],
-                index=0,
-                horizontal=True,
-                format_func=lambda x: f"Selected Group ({cur_sf['group_sel']})" if x == "Selected Group" else x,
-                key="spot_scope_radio",
-                label_visibility="collapsed",
-            )
-            use_spot_group = spot_scope == "Selected Group"
-            if use_spot_group:
-                stock_syms = _get_group_symbols(cur_sf["group_sel"])
-                scope_label = cur_sf["group_sel"]
-            else:
-                stock_syms = _get_all_fo_stock_symbols(fo_json_df)
-                scope_label = "All Spot"
-
-            stock_insts = resolve_stock_instruments(stock_syms, eq_df)
-            df_stocks = run_equity_index_scan(
-                stock_insts, cur_sf, api_provider, access_token, ws_creds,
-                use_candles=use_candles, cm_ohlc_map=cm_ohlc_map,
-                fetch_live=should_fetch, cache_label="stocks",
-                auto_fetch_candles=(use_spot_group and cur_sf["group_sel"] != "All Groups") or len(stock_insts) <= 60,
+            cur_sf = st.session_state.get("cam_filters", dict(DEFAULT_FILTERS))
+            cm_ohlc_map = extract_cm_ohlc_from_bhavcopy(
+                FILES["CM_Bhavcopy"], cam_mode=cur_sf["cam_period"], bo_mode=cur_sf["bo_period"]
             )
 
-            # Show timestamp load status + batch loader for All F&O universe
-            loaded_spot_c = st.session_state.get("_candles_stocks", {})
-            spot_ltp_map = st.session_state.get("_ltp_snap_stocks", {})
-            key_field = "upstox_key" if api_provider == "Upstox" else "definedge_key"
-            missing_spot = [i for i in stock_insts if i["symbol"] not in loaded_spot_c]
-            if cur_sf.get("filter_ltp"):
-                min_l = float(cur_sf.get("ltp_min", 0.0))
-                flt_missing = [i for i in missing_spot if spot_ltp_map.get(i[key_field], 0.0) >= min_l]
-                if flt_missing:
-                    missing_spot = flt_missing
-            loaded_spot_cnt = sum(1 for i in stock_insts if i["symbol"] in loaded_spot_c)
-
-            if not use_spot_group or cur_sf["group_sel"] == "All Groups":
-                sc1, sc2 = st.columns([4.2, 1.8], vertical_alignment="center")
-                sc1.caption(
-                    f"Scope: **{scope_label}** ({len(stock_insts)} F&O stocks) · TF: **{cur_sf['scan_tf']}** · "
-                    f"Timestamps loaded: **{loaded_spot_cnt}/{len(stock_insts)}**"
+            if not access_token and not cm_ohlc_map:
+                st.warning(
+                    "No live API session and no CM Bhavcopy loaded. Log in via Definedge/Upstox "
+                    "OR click Fetch under '1. Equity (CM) Bhavcopy' in the sidebar."
                 )
-                if access_token and missing_spot and sc2.button(
-                    f"⚡ Load Timestamps ({min(len(missing_spot), 60)})",
-                    key="spot_scan_candles_btn",
-                    help="Fetch intraday OHLC candles for remaining F&O stocks (prioritizing stocks passing LTP Abv filter)",
-                    use_container_width=True,
-                ):
-                    batch = missing_spot[:60]
-                    with st.spinner(f"Fetching intraday candles for {len(batch)} F&O stocks..."):
-                        fetched_c = fetch_candles_batch(
-                            batch, access_token, provider=api_provider,
-                            scan_tf=cur_sf["scan_tf"], bo_mode=cur_sf["bo_period"], cam_mode=cur_sf["cam_period"],
-                            max_workers=8,
-                        )
-                    merged_c = dict(loaded_spot_c)
-                    merged_c.update(fetched_c)
-                    st.session_state["_candles_stocks"] = merged_c
-                    st.rerun()
+                return
 
-            _render_kpis(df_stocks, cur_sf, scope_label=scope_label)
-            _render_styled_table(
-                f"STOCKS: {scope_label}  |  TF: {cur_sf['scan_tf']}",
-                df_stocks, cur_sf, key_prefix="cam_stocks", include_fo_cols=False,
-            )
-
-        if cur_sf["show_idx_tb"]:
-            idx_insts = resolve_index_instruments(idx_df)
-            # Indices table skips LTP min filter if user doesn't want indices hidden
-            df_idx = run_equity_index_scan(
-                idx_insts, cur_sf, api_provider, access_token, ws_creds,
-                use_candles=use_candles, cm_ohlc_map={},
-                fetch_live=should_fetch, cache_label="indices",
-            )
-            if not cur_sf["show_stock_tb"] and not df_idx.empty:
-                _render_kpis(df_idx, cur_sf)
-            _render_styled_table(
-                f"INDICES  |  TF: {cur_sf['scan_tf']}",
-                df_idx, cur_sf, key_prefix="cam_indices", include_fo_cols=False,
-            )
-
-    render_eq_tab()
-
-with tab_fo:
-    if not os.path.exists(FILES["FO_Bhavcopy"]):
-        st.info("Fetch or upload '2. Options Bhavcopy (F&O)' in the sidebar to run Camarilla scanning on options.")
-    else:
-        strike_file = FILES["Strike_Selection"] if os.path.exists(FILES["Strike_Selection"]) else None
-        df_fo, target_exp, _ = process_fo_bhavcopy(
-            FILES["FO_Bhavcopy"], fo_json_df,
-            target_expiry_index=target_expiry_idx,
-            strike_bhav_file=strike_file,
-            prev_bhav_file=None,
-            cam_mode=sf["cam_period"],
-            bo_mode=sf["bo_period"],
-        )
-        if df_fo.empty:
-            st.warning("No ATM option rows matched between F&O Bhavcopy and NSE.json.")
-        else:
-            @st.fragment(run_every=run_every)
-            def render_fo_tab() -> None:
-                cur_sf = st.session_state.get("cam_filters", dict(DEFAULT_FILTERS))
-                fo_sf = dict(cur_sf, filter_ltp=False)
-
-                opt_scope = st.radio(
-                    "Options Scope",
-                    options=["Selected Group", "All F&O"],
+            if cur_sf["show_stock_tb"]:
+                spot_scope = st.radio(
+                    "Spot Scope",
+                    options=["Selected Group", "All Spot"],
                     index=0,
                     horizontal=True,
-                    format_func=lambda x: f"Selected Group ({fo_sf['group_sel']})" if x == "Selected Group" else x,
-                    key="fo_scope_radio",
+                    format_func=lambda x: f"Selected Group ({cur_sf['group_sel']})" if x == "Selected Group" else x,
+                    key="spot_scope_radio",
                     label_visibility="collapsed",
                 )
-                use_group_scope = opt_scope == "Selected Group"
-                if use_group_scope and fo_sf["group_sel"] != "All Groups":
-                    grp_syms = set(_get_group_symbols(fo_sf["group_sel"]))
-                    scoped_df = df_fo[df_fo["Symbol"].isin(grp_syms)].copy()
+                use_spot_group = spot_scope == "Selected Group"
+                if use_spot_group:
+                    stock_syms = _get_group_symbols(cur_sf["group_sel"])
+                    scope_label = cur_sf["group_sel"]
                 else:
-                    scoped_df = df_fo.copy()
+                    stock_syms = _get_all_fo_stock_symbols(fo_json_df)
+                    scope_label = "All Spot"
 
-                # Apply Options Strike / Lot filters before candle fetch so only visible contracts load
-                ms_raw = str(fo_sf.get("min_strike", "")).strip()
-                if ms_raw and "StrikePrice" in scoped_df.columns:
-                    try:
-                        scoped_df = scoped_df[scoped_df["StrikePrice"] >= float(ms_raw)]
-                    except ValueError:
-                        pass
-                ml_raw = str(fo_sf.get("max_lot", "")).strip()
-                if ml_raw and "Lot Size" in scoped_df.columns:
-                    try:
-                        scoped_df = scoped_df[scoped_df["Lot Size"] <= float(ml_raw)]
-                    except ValueError:
-                        pass
-
-                df_res = run_fo_camarilla_scan(
-                    scoped_df, fo_sf, api_provider, access_token, ws_creds,
-                    use_candles=use_candles,
-                    fetch_live=force_refresh or (not st.session_state.get("_fo_loaded_once", False)),
-                    auto_fetch_candles=use_group_scope or (len(scoped_df) <= 60),
+                stock_insts = resolve_stock_instruments(stock_syms, eq_df)
+                df_stocks = run_equity_index_scan(
+                    stock_insts, cur_sf, api_provider, access_token, ws_creds,
+                    use_candles=use_candles, cm_ohlc_map=cm_ohlc_map,
+                    fetch_live=should_fetch, cache_label="stocks",
+                    auto_fetch_candles=(use_spot_group and cur_sf["group_sel"] != "All Groups") or len(stock_insts) <= 60,
                 )
-                st.session_state["_fo_loaded_once"] = True
-                exp_str = target_exp.strftime("%d-%b-%Y") if target_exp is not None else ""
 
+                # Show timestamp load status + batch loader for All F&O universe
+                loaded_spot_c = st.session_state.get("_candles_stocks", {})
+                spot_ltp_map = st.session_state.get("_ltp_snap_stocks", {})
                 key_field = "upstox_key" if api_provider == "Upstox" else "definedge_key"
-                loaded_c = st.session_state.get("_fo_candles", {})
-                scoped_keys = scoped_df[key_field].dropna().unique().tolist()
-                loaded_cnt = sum(1 for k in scoped_keys if k in loaded_c)
-                missing_recs = [
-                    rec for rec in scoped_df.to_dict("records")
-                    if rec.get(key_field) and rec.get(key_field) not in loaded_c
-                ]
+                missing_spot = [i for i in stock_insts if i["symbol"] not in loaded_spot_c]
+                if cur_sf.get("filter_ltp"):
+                    min_l = float(cur_sf.get("ltp_min", 0.0))
+                    flt_missing = [i for i in missing_spot if spot_ltp_map.get(i[key_field], 0.0) >= min_l]
+                    if flt_missing:
+                        missing_spot = flt_missing
+                loaded_spot_cnt = sum(1 for i in stock_insts if i["symbol"] in loaded_spot_c)
 
-                fc1, fc2 = st.columns([4.2, 1.8], vertical_alignment="center")
-                expiry_pill_html = ""
-                if target_exp is not None:
-                    exp_date = pd.to_datetime(target_exp).date()
-                    days_left = max(0, (exp_date - get_ist_now().date()).days)
-                    expiry_pill_html = (
-                        f'<span class="cf-pill cf-pill-mode">'
-                        f'<span class="cf-dte-chip">{days_left} DTE</span>'
-                        f'📅 {exp_str}</span>'
+                if not use_spot_group or cur_sf["group_sel"] == "All Groups":
+                    sc1, sc2 = st.columns([4.2, 1.8], vertical_alignment="center")
+                    sc1.caption(
+                        f"Scope: **{scope_label}** ({len(stock_insts)} F&O stocks) · TF: **{cur_sf['scan_tf']}** · "
+                        f"Timestamps loaded: **{loaded_spot_cnt}/{len(stock_insts)}**"
                     )
-                fc1.markdown(
-                    f'<div class="cf-meta-row">'
-                    f'{expiry_pill_html}'
-                    f'<span>TF: <strong>{fo_sf["scan_tf"]}</strong> · Camarilla ({fo_sf["cam_period"]}) &amp; '
-                    f'BO ({fo_sf["bo_period"]}, ≥{fo_sf["c_size_pct"]:.2f}% body) · '
-                    f'Timestamps loaded: <strong>{loaded_cnt}/{len(scoped_keys)}</strong></span>'
-                    f'</div>',
-                    unsafe_allow_html=True,
+                    if access_token and missing_spot and sc2.button(
+                        f"⚡ Load Timestamps ({min(len(missing_spot), 60)})",
+                        key="spot_scan_candles_btn",
+                        help="Fetch intraday OHLC candles for remaining F&O stocks (prioritizing stocks passing LTP Abv filter)",
+                        use_container_width=True,
+                    ):
+                        batch = missing_spot[:60]
+                        with st.spinner(f"Fetching intraday candles for {len(batch)} F&O stocks..."):
+                            fetched_c = fetch_candles_batch(
+                                batch, access_token, provider=api_provider,
+                                scan_tf=cur_sf["scan_tf"], bo_mode=cur_sf["bo_period"], cam_mode=cur_sf["cam_period"],
+                                max_workers=8,
+                            )
+                        merged_c = dict(loaded_spot_c)
+                        merged_c.update(fetched_c)
+                        st.session_state["_candles_stocks"] = merged_c
+                        st.rerun()
+
+                _render_kpis(df_stocks, cur_sf, scope_label=scope_label)
+                _render_styled_table(
+                    f"STOCKS: {scope_label}  |  TF: {cur_sf['scan_tf']}",
+                    df_stocks, cur_sf, key_prefix="cam_stocks", include_fo_cols=False,
                 )
-                if access_token and missing_recs and fc2.button(
-                    f"⚡ Load Timestamps ({min(len(missing_recs), 60)})",
-                    key="fo_scan_candles_btn",
-                    help="Fetch intraday OHLC candles for remaining option contracts (exact BO & Cross timestamps)",
-                    use_container_width=True,
-                ):
-                    batch_recs = missing_recs[:60]
-                    insts = [
-                        {
-                            "symbol": rec[key_field],
-                            "upstox_key": rec["upstox_key"],
-                            "definedge_key": rec["definedge_key"],
-                        }
-                        for rec in batch_recs
+
+            if cur_sf["show_idx_tb"]:
+                idx_insts = resolve_index_instruments(idx_df)
+                # Indices table skips LTP min filter if user doesn't want indices hidden
+                df_idx = run_equity_index_scan(
+                    idx_insts, cur_sf, api_provider, access_token, ws_creds,
+                    use_candles=use_candles, cm_ohlc_map={},
+                    fetch_live=should_fetch, cache_label="indices",
+                )
+                if not cur_sf["show_stock_tb"] and not df_idx.empty:
+                    _render_kpis(df_idx, cur_sf)
+                _render_styled_table(
+                    f"INDICES  |  TF: {cur_sf['scan_tf']}",
+                    df_idx, cur_sf, key_prefix="cam_indices", include_fo_cols=False,
+                )
+
+        render_eq_tab()
+
+with tab_fo:
+    if is_options_tab:
+        if not os.path.exists(FILES["FO_Bhavcopy"]):
+            st.info("Fetch or upload '2. Options Bhavcopy (F&O)' in the sidebar to run Camarilla scanning on options.")
+        else:
+            strike_file = FILES["Strike_Selection"] if os.path.exists(FILES["Strike_Selection"]) else None
+            df_fo, target_exp, _ = process_fo_bhavcopy(
+                FILES["FO_Bhavcopy"], fo_json_df,
+                target_expiry_index=target_expiry_idx,
+                strike_bhav_file=strike_file,
+                prev_bhav_file=None,
+                cam_mode=sf["cam_period"],
+                bo_mode=sf["bo_period"],
+            )
+            if df_fo.empty:
+                st.warning("No ATM option rows matched between F&O Bhavcopy and NSE.json.")
+            else:
+                @st.fragment(run_every=run_every)
+                def render_fo_tab() -> None:
+                    cur_sf = st.session_state.get("cam_filters", dict(DEFAULT_FILTERS))
+                    fo_sf = dict(cur_sf, filter_ltp=False)
+
+                    opt_scope = st.radio(
+                        "Options Scope",
+                        options=["Selected Group", "All F&O"],
+                        index=0,
+                        horizontal=True,
+                        format_func=lambda x: f"Selected Group ({fo_sf['group_sel']})" if x == "Selected Group" else x,
+                        key="fo_scope_radio",
+                        label_visibility="collapsed",
+                    )
+                    use_group_scope = opt_scope == "Selected Group"
+                    if use_group_scope and fo_sf["group_sel"] != "All Groups":
+                        grp_syms = set(_get_group_symbols(fo_sf["group_sel"]))
+                        scoped_df = df_fo[df_fo["Symbol"].isin(grp_syms)].copy()
+                    else:
+                        scoped_df = df_fo.copy()
+
+                    # Apply Options Strike / Lot filters before candle fetch so only visible contracts load
+                    ms_raw = str(fo_sf.get("min_strike", "")).strip()
+                    if ms_raw and "StrikePrice" in scoped_df.columns:
+                        try:
+                            scoped_df = scoped_df[scoped_df["StrikePrice"] >= float(ms_raw)]
+                        except ValueError:
+                            pass
+                    ml_raw = str(fo_sf.get("max_lot", "")).strip()
+                    if ml_raw and "Lot Size" in scoped_df.columns:
+                        try:
+                            scoped_df = scoped_df[scoped_df["Lot Size"] <= float(ml_raw)]
+                        except ValueError:
+                            pass
+
+                    df_res = run_fo_camarilla_scan(
+                        scoped_df, fo_sf, api_provider, access_token, ws_creds,
+                        use_candles=use_candles,
+                        fetch_live=force_refresh or (not st.session_state.get("_fo_loaded_once", False)),
+                        auto_fetch_candles=use_group_scope or (len(scoped_df) <= 60),
+                    )
+                    st.session_state["_fo_loaded_once"] = True
+                    exp_str = target_exp.strftime("%d-%b-%Y") if target_exp is not None else ""
+
+                    key_field = "upstox_key" if api_provider == "Upstox" else "definedge_key"
+                    loaded_c = st.session_state.get("_fo_candles", {})
+                    scoped_keys = scoped_df[key_field].dropna().unique().tolist()
+                    loaded_cnt = sum(1 for k in scoped_keys if k in loaded_c)
+                    missing_recs = [
+                        rec for rec in scoped_df.to_dict("records")
+                        if rec.get(key_field) and rec.get(key_field) not in loaded_c
                     ]
-                    with st.spinner(f"Fetching intraday candles for {len(insts)} option contracts..."):
-                        cmap = fetch_candles_batch(
-                            insts, access_token, provider=api_provider,
-                            scan_tf=fo_sf["scan_tf"], bo_mode=fo_sf["bo_period"], cam_mode=fo_sf["cam_period"],
-                            max_workers=8,
+
+                    fc1, fc2 = st.columns([4.2, 1.8], vertical_alignment="center")
+                    expiry_pill_html = ""
+                    if target_exp is not None:
+                        exp_date = pd.to_datetime(target_exp).date()
+                        days_left = max(0, (exp_date - get_ist_now().date()).days)
+                        expiry_pill_html = (
+                            f'<span class="cf-pill cf-pill-mode">'
+                            f'<span class="cf-dte-chip">{days_left} DTE</span>'
+                            f'📅 {exp_str}</span>'
                         )
-                    merged_c = dict(st.session_state.get("_fo_candles", {}))
-                    merged_c.update(cmap)
-                    st.session_state["_fo_candles"] = merged_c
-                    st.rerun()
-                layout_view = fo_sf.get("layout", "↔️ Split")
-                if layout_view == "↔️ Split":
-                    c1, c2 = st.columns(2)
-                    with c1:
+                    fc1.markdown(
+                        f'<div class="cf-meta-row">'
+                        f'{expiry_pill_html}'
+                        f'<span>TF: <strong>{fo_sf["scan_tf"]}</strong> · Camarilla ({fo_sf["cam_period"]}) &amp; '
+                        f'BO ({fo_sf["bo_period"]}, ≥{fo_sf["c_size_pct"]:.2f}% body) · '
+                        f'Timestamps loaded: <strong>{loaded_cnt}/{len(scoped_keys)}</strong></span>'
+                        f'</div>',
+                        unsafe_allow_html=True,
+                    )
+                    if access_token and missing_recs and fc2.button(
+                        f"⚡ Load Timestamps ({min(len(missing_recs), 60)})",
+                        key="fo_scan_candles_btn",
+                        help="Fetch intraday OHLC candles for remaining option contracts (exact BO & Cross timestamps)",
+                        use_container_width=True,
+                    ):
+                        batch_recs = missing_recs[:60]
+                        insts = [
+                            {
+                                "symbol": rec[key_field],
+                                "upstox_key": rec["upstox_key"],
+                                "definedge_key": rec["definedge_key"],
+                            }
+                            for rec in batch_recs
+                        ]
+                        with st.spinner(f"Fetching intraday candles for {len(insts)} option contracts..."):
+                            cmap = fetch_candles_batch(
+                                insts, access_token, provider=api_provider,
+                                scan_tf=fo_sf["scan_tf"], bo_mode=fo_sf["bo_period"], cam_mode=fo_sf["cam_period"],
+                                max_workers=8,
+                            )
+                        merged_c = dict(st.session_state.get("_fo_candles", {}))
+                        merged_c.update(cmap)
+                        st.session_state["_fo_candles"] = merged_c
+                        st.rerun()
+                    layout_view = fo_sf.get("layout", "↔️ Split")
+                    if layout_view == "↔️ Split":
+                        c1, c2 = st.columns(2)
+                        with c1:
+                            _render_styled_table(
+                                "📈 Calls (CE)", df_res[df_res["OptionType"] == "CE"],
+                                fo_sf, key_prefix="cam_fo_ce", include_fo_cols=True,
+                            )
+                        with c2:
+                            _render_styled_table(
+                                "📉 Puts (PE)", df_res[df_res["OptionType"] == "PE"],
+                                fo_sf, key_prefix="cam_fo_pe", include_fo_cols=True,
+                            )
+                    elif layout_view == "📈 CE Max":
                         _render_styled_table(
                             "📈 Calls (CE)", df_res[df_res["OptionType"] == "CE"],
                             fo_sf, key_prefix="cam_fo_ce", include_fo_cols=True,
                         )
-                    with c2:
+                    elif layout_view == "📉 PE Max":
                         _render_styled_table(
                             "📉 Puts (PE)", df_res[df_res["OptionType"] == "PE"],
                             fo_sf, key_prefix="cam_fo_pe", include_fo_cols=True,
                         )
-                elif layout_view == "📈 CE Max":
-                    _render_styled_table(
-                        "📈 Calls (CE)", df_res[df_res["OptionType"] == "CE"],
-                        fo_sf, key_prefix="cam_fo_ce", include_fo_cols=True,
-                    )
-                elif layout_view == "📉 PE Max":
-                    _render_styled_table(
-                        "📉 Puts (PE)", df_res[df_res["OptionType"] == "PE"],
-                        fo_sf, key_prefix="cam_fo_pe", include_fo_cols=True,
-                    )
 
-            render_fo_tab()
+                render_fo_tab()

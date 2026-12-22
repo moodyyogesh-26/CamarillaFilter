@@ -466,7 +466,7 @@ def fetch_candles_batch(
     scan_tf: str = "60",
     bo_mode: str = "PD",
     cam_mode: str = "PD",
-    max_workers: int = 8,
+    max_workers: int = 12,
 ) -> Dict[str, pd.DataFrame]:
     """Fetch OHLC candle DataFrames concurrently for a list of resolved instruments."""
     if not instruments or not access_token:
