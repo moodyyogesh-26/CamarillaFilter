@@ -479,6 +479,7 @@ def resolve_stock_instruments(symbols: List[str], eq_df: pd.DataFrame) -> List[D
                 "exchange": "NSE",
                 "upstox_key": str(matched_row["instrument_key"]),
                 "definedge_key": f"NSE|{matched_row['exchange_token']}",
+                "aliceblue_key": f"NSE|{matched_row['exchange_token']}",
                 "exchange_token": str(matched_row["exchange_token"]),
             })
             seen.add(sym_u)
@@ -511,6 +512,7 @@ def resolve_index_instruments(idx_df: pd.DataFrame) -> List[Dict[str, str]]:
                 "exchange": "NSE",
                 "upstox_key": str(matched_row["instrument_key"]),
                 "definedge_key": f"NSE|{matched_row['exchange_token']}",
+                "aliceblue_key": f"NSE::index|{matched_row['exchange_token']}",
                 "exchange_token": str(matched_row["exchange_token"]),
             })
     return resolved
@@ -838,6 +840,7 @@ def _process_fo_bhavcopy_cached(
             "lot_size": "Lot Size",
         })
         final_df["definedge_key"] = "NFO|" + final_df["exchange_token"].astype(str)
+        final_df["aliceblue_key"] = "NFO|" + final_df["exchange_token"].astype(str)
         if "Lot Size" not in final_df.columns:
             final_df["Lot Size"] = 0
         else:

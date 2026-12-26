@@ -69,6 +69,110 @@ def login_definedge_step2(
 
 
 # =====================================================================
+# ALICEBLUE ANT OPEN API AUTH (OAuth appCode -> authCode -> userSession)
+# =====================================================================
+ALICEBLUE_BASE_URL = "https://a3.aliceblueonline.com"
+ALICEBLUE_LOGIN_URL_TEMPLATE = "https://ant.aliceblueonline.com/?appcode={app_code}"
+
+
+def get_aliceblue_login_url(app_code: str) -> str:
+    return ALICEBLUE_LOGIN_URL_TEMPLATE.format(app_code=str(app_code).strip())
+
+
+def login_aliceblue_get_session(
+    user_id: str, auth_code: str, api_secret: str
+) -> Tuple[Optional[Dict[str, str]], str]:
+    """Exchange AliceBlue (userId, authCode, apiSecret) for Bearer userSession JWT."""
+    try:
+        uid = str(user_id).strip()
+        acode = str(auth_code).strip()
+        secret = str(api_secret).strip()
+        if not (uid and acode and secret):
+            return None, "Please enter User ID, Auth Code, and API Secret."
+
+        checksum = hashlib.sha256(f"{uid}{acode}{secret}".encode("utf-8")).hexdigest()
+        url = f"{ALICEBLUE_BASE_URL}/open-api/od/v1/vendor/getUserDetails"
+        res = requests.post(url, json={"checkSum": checksum}, timeout=12)
+        if res.status_code != 200:
+            return None, f"AliceBlue Login Failed ({res.status_code}): {res.text}"
+        data = res.json()
+        stat = str(data.get("stat", "")).lower()
+        if stat not in ("ok", "success") and not data.get("userSession"):
+            return None, f"AliceBlue Login Error: {data.get('emsg', data.get('message', res.text))}"
+
+        user_session = data.get("userSession", "")
+        if user_session:
+            return {
+                "user_session": user_session,
+                "client_id": str(data.get("clientId", uid)),
+            }, "Success"
+        return None, f"No userSession returned. Response: {res.text}"
+    except Exception as e:
+        return None, f"AliceBlue Login Exception: {e}"
+
+
+def _parse_aliceblue_key(k: str) -> Tuple[str, str]:
+    """Split 'NSE|22', 'NFO|54957', or 'NSE::index|26000' into (exchange, token)."""
+    if "|" in k:
+        exch, tok = k.split("|", 1)
+        return exch.strip(), tok.strip()
+    return "NSE", k.strip()
+
+
+def fetch_ltp_aliceblue(aliceblue_keys: List[str], user_session: str) -> Dict[str, float]:
+    """Batch LTP snapshot via AliceBlue POST /ChartAPIService/chart/get/multi/ohlc."""
+    if not user_session or not aliceblue_keys:
+        return {}
+
+    url = f"{ALICEBLUE_BASE_URL}/open-api/od/ChartAPIService/chart/get/multi/ohlc"
+    headers = {
+        "Accept": "application/json",
+        "Content-Type": "application/json",
+        "Authorization": f"Bearer {user_session}",
+    }
+
+    orig_lookup: Dict[Tuple[str, str], str] = {}
+    payload_items: List[Dict[str, str]] = []
+    for k in aliceblue_keys:
+        exch, tok = _parse_aliceblue_key(k)
+        if not tok:
+            continue
+        orig_lookup[(exch, tok)] = k
+        if exch == "NSE::index":
+            orig_lookup.setdefault(("NSE", tok), k)
+        payload_items.append({"exchange": exch, "token": tok})
+
+    results: Dict[str, float] = {}
+    session = requests.Session()
+    try:
+        for i in range(0, len(payload_items), 50):
+            chunk = payload_items[i : i + 50]
+            try:
+                res = session.post(url, headers=headers, json=chunk, timeout=10)
+                if res.status_code != 200:
+                    continue
+                data = res.json()
+                items = data.get("data", []) if isinstance(data, dict) else []
+                for item in items:
+                    exch = str(item.get("exchange", "NSE")).strip()
+                    tok = str(item.get("tk", item.get("token", ""))).strip()
+                    raw_ltp = item.get("ltp", item.get("lp", 0.0))
+                    try:
+                        price = float(raw_ltp or 0.0)
+                    except (TypeError, ValueError):
+                        price = 0.0
+                    if price > 0:
+                        orig_k = orig_lookup.get((exch, tok)) or orig_lookup.get(("NSE::index", tok))
+                        if orig_k:
+                            results[orig_k] = price
+            except Exception:
+                pass
+    finally:
+        session.close()
+    return results
+
+
+# =====================================================================
 # LTP SNAPSHOT (Upstox REST + Definedge WebSocket/REST fallback)
 # =====================================================================
 def _normalize_definedge_key(k: str) -> str:
@@ -187,6 +291,9 @@ def fetch_ltp(
             except Exception:
                 pass
         return results
+
+    if provider == "AliceBlue":
+        return fetch_ltp_aliceblue(unique_keys, access_token)
 
     # Definedge
     results, acked = fetch_ltp_definedge_ws(unique_keys, ws_creds)
@@ -459,6 +566,70 @@ def fetch_candles_definedge(
         return pd.DataFrame()
 
 
+def fetch_candles_aliceblue(
+    aliceblue_key: str,
+    user_session: str,
+    scan_tf: str = "60",
+    bo_mode: str = "PD",
+    cam_mode: str = "PD",
+    session: Optional[requests.Session] = None,
+) -> pd.DataFrame:
+    """Fetch OHLC candles from AliceBlue POST /ChartAPIService/api/chart/history."""
+    if not aliceblue_key or not user_session:
+        return pd.DataFrame()
+
+    exch, tok = _parse_aliceblue_key(aliceblue_key)
+    now_ist = datetime.now(IST)
+    start_dt = _period_start_date(now_ist, bo_mode, cam_mode)
+
+    resolution = "D" if scan_tf == "D" else "1"
+    from_ms = str(int(start_dt.timestamp() * 1000))
+    to_ms = str(int(now_ist.timestamp() * 1000))
+
+    url = f"{ALICEBLUE_BASE_URL}/open-api/od/ChartAPIService/api/chart/history"
+    headers = {
+        "Accept": "application/json",
+        "Content-Type": "application/json",
+        "Authorization": f"Bearer {user_session}",
+    }
+    payload = {
+        "token": str(tok),
+        "resolution": resolution,
+        "from": from_ms,
+        "to": to_ms,
+        "exchange": exch,
+    }
+
+    client = session or requests
+    for attempt in range(3):
+        try:
+            res = client.post(url, headers=headers, json=payload, timeout=14)
+            if res.status_code == 200:
+                data = res.json()
+                rows = data.get("result", []) if isinstance(data, dict) else []
+                if not rows:
+                    return pd.DataFrame()
+                df = pd.DataFrame(rows).rename(columns={"time": "timestamp"})
+                required = ["timestamp", "open", "high", "low", "close"]
+                if not all(c in df.columns for c in required):
+                    return pd.DataFrame()
+                # Handle numeric epoch timestamps if returned by AliceBlue
+                if pd.api.types.is_numeric_dtype(df["timestamp"]):
+                    unit = "ms" if df["timestamp"].max() > 1e11 else "s"
+                    df["timestamp"] = pd.to_datetime(df["timestamp"], unit=unit, utc=True).dt.tz_convert(IST)
+                return resample_ohlc(df[required], scan_tf)
+            if res.status_code in (429, 500, 502, 503, 504) and attempt < 2:
+                time.sleep(0.45 * (attempt + 1))
+                continue
+            return pd.DataFrame()
+        except Exception:
+            if attempt < 2:
+                time.sleep(0.45 * (attempt + 1))
+                continue
+            return pd.DataFrame()
+    return pd.DataFrame()
+
+
 def fetch_candles_batch(
     instruments: List[Dict[str, str]],
     access_token: str,
@@ -481,6 +652,11 @@ def fetch_candles_batch(
         if provider == "Upstox":
             df = fetch_candles_upstox(
                 inst["upstox_key"], access_token,
+                scan_tf=scan_tf, bo_mode=bo_mode, cam_mode=cam_mode, session=session,
+            )
+        elif provider == "AliceBlue":
+            df = fetch_candles_aliceblue(
+                inst["aliceblue_key"], access_token,
                 scan_tf=scan_tf, bo_mode=bo_mode, cam_mode=cam_mode, session=session,
             )
         else:

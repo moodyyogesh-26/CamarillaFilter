@@ -12,6 +12,7 @@ import re
 import time
 from datetime import datetime, timedelta
 from typing import Any, Dict, List, Optional
+from urllib.parse import parse_qs, urlparse
 
 import numpy as np
 import pandas as pd
@@ -20,9 +21,19 @@ import streamlit as st
 from broker_api import (
     fetch_candles_batch,
     fetch_ltp,
+    get_aliceblue_login_url,
+    login_aliceblue_get_session,
     login_definedge_step1,
     login_definedge_step2,
 )
+
+
+def _provider_key_field(provider: str) -> str:
+    if provider == "Upstox":
+        return "upstox_key"
+    if provider == "AliceBlue":
+        return "aliceblue_key"
+    return "definedge_key"
 from camarilla import (
     INSIDE_HIGH_OPTIONS,
     INSIDE_LOW_OPTIONS,
@@ -1253,7 +1264,7 @@ def run_equity_index_scan(
     if not instruments:
         return pd.DataFrame()
 
-    key_field = "upstox_key" if api_provider == "Upstox" else "definedge_key"
+    key_field = _provider_key_field(api_provider)
     all_keys = [i[key_field] for i in instruments]
 
     ltp_map: Dict[str, float] = {}
@@ -1378,7 +1389,7 @@ def run_fo_camarilla_scan(
     if df_fo.empty:
         return pd.DataFrame()
 
-    key_field = "upstox_key" if api_provider == "Upstox" else "definedge_key"
+    key_field = _provider_key_field(api_provider)
     all_keys = df_fo[key_field].dropna().unique().tolist()
 
     ltp_map: Dict[str, float] = {}
@@ -1422,6 +1433,7 @@ def run_fo_camarilla_scan(
                     "symbol": rec[key_field],
                     "upstox_key": rec["upstox_key"],
                     "definedge_key": rec["definedge_key"],
+                    "aliceblue_key": rec.get("aliceblue_key", rec["definedge_key"]),
                 }
                 for rec in batch_recs
             ]
@@ -1530,8 +1542,25 @@ def _render_manual_upload(target_key: str, label: str, widget_key: str, success_
             st.rerun()
 
 
-is_client_view = has_secret("UPSTOX_ACCESS_TOKEN") or (
-    has_secret("DEFINEDGE_API_TOKEN") and has_secret("DEFINEDGE_API_SECRET")
+def _parse_aliceblue_callback(raw_url_or_code: str):
+    """Extract (auth_code, user_id) from a redirected AliceBlue URL or query string."""
+    txt = str(raw_url_or_code or "").strip()
+    if not txt:
+        return "", ""
+    if "authCode=" in txt or "authcode=" in txt:
+        qs = parse_qs(urlparse(txt).query if "://" in txt else txt.lstrip("?"))
+        q_low = {k.lower(): v for k, v in qs.items()}
+        ac = (q_low.get("authcode") or [""])[0].strip()
+        uid = (q_low.get("userid") or [""])[0].strip()
+        return ac, uid
+    return txt, ""
+
+
+is_client_view = (
+    has_secret("UPSTOX_ACCESS_TOKEN")
+    or has_secret("ALICEBLUE_USER_SESSION")
+    or ((has_secret("ALICEBLUE_APP_KEY") or has_secret("ALICEBLUE_APP_CODE")) and has_secret("ALICEBLUE_API_SECRET"))
+    or (has_secret("DEFINEDGE_API_TOKEN") and has_secret("DEFINEDGE_API_SECRET"))
 )
 
 if is_client_view:
@@ -1567,6 +1596,41 @@ if is_client_view:
                     st.session_state.pop("definedge_otp_token", None)
                     st.rerun()
             st.stop()
+    elif has_secret("ALICEBLUE_USER_SESSION"):
+        api_provider = "AliceBlue"
+        access_token = str(st.secrets["ALICEBLUE_USER_SESSION"]).strip()
+        ws_creds = {}
+    elif (has_secret("ALICEBLUE_APP_KEY") or has_secret("ALICEBLUE_APP_CODE")) and has_secret("ALICEBLUE_API_SECRET"):
+        api_provider = "AliceBlue"
+        ab_app = str(st.secrets.get("ALICEBLUE_APP_KEY") or st.secrets.get("ALICEBLUE_APP_CODE") or "").strip()
+        ab_sec = str(st.secrets["ALICEBLUE_API_SECRET"]).strip()
+        access_token = st.session_state.get("aliceblue_user_session", "")
+        ws_creds = {}
+
+        qp_low = {k.lower(): v for k, v in st.query_params.items()}
+        if not access_token and qp_low.get("authcode") and qp_low.get("userid"):
+            sess, msg = login_aliceblue_get_session(qp_low["userid"], qp_low["authcode"], ab_sec)
+            st.query_params.clear()
+            if sess:
+                st.session_state["aliceblue_user_session"] = sess["user_session"]
+                st.rerun()
+            else:
+                st.error(msg)
+
+        if not access_token:
+            render_header()
+            st.info("🔒 AliceBlue Authentication Required")
+            st.link_button("🔗 Login with AliceBlue", get_aliceblue_login_url(ab_app))
+            pasted = st.text_input("Or paste Redirect URL (if not redirected back here)", type="password").strip()
+            if pasted and st.button("Verify & Login"):
+                ac, uid = _parse_aliceblue_callback(pasted)
+                sess, msg = login_aliceblue_get_session(uid, ac, ab_sec)
+                if sess:
+                    st.session_state["aliceblue_user_session"] = sess["user_session"]
+                    st.rerun()
+                else:
+                    st.error(msg)
+            st.stop()
     else:
         api_provider = "Upstox"
         access_token = st.secrets.get("UPSTOX_ACCESS_TOKEN", "")
@@ -1580,8 +1644,18 @@ else:
     with st.sidebar:
         st.title("⚙️ Control Panel")
         creds = load_api_creds()
-        default_provider_idx = 1 if (creds.get("upstox_token") and not creds.get("definedge_session_key")) else 0
-        api_provider = st.radio("API Provider", ["Definedge", "Upstox"], index=default_provider_idx, horizontal=True)
+        if creds.get("aliceblue_session") and not (creds.get("definedge_session_key") or creds.get("upstox_token")):
+            default_provider_idx = 2
+        elif creds.get("upstox_token") and not creds.get("definedge_session_key"):
+            default_provider_idx = 1
+        else:
+            default_provider_idx = 0
+        api_provider = st.radio(
+            "API Provider",
+            ["Definedge", "Upstox", "AliceBlue"],
+            index=default_provider_idx,
+            horizontal=True,
+        )
 
         if api_provider == "Upstox":
             saved_tok = creds.get("upstox_token", "")
@@ -1590,6 +1664,75 @@ else:
             if access_token != saved_tok:
                 creds["upstox_token"] = access_token
                 save_api_creds(creds)
+        elif api_provider == "AliceBlue":
+            ws_creds = {}
+            saved_ab_app = creds.get("aliceblue_app_code", "")
+            saved_ab_sec = creds.get("aliceblue_api_secret", "")
+            saved_ab_sess = creds.get("aliceblue_session", "")
+
+            ab_app = st.text_input("AliceBlue App Key (appCode)", value=saved_ab_app, type="password").strip()
+            ab_sec = st.text_input("AliceBlue API Secret", value=saved_ab_sec, type="password").strip()
+
+            if ab_app != saved_ab_app or ab_sec != saved_ab_sec:
+                creds.update({
+                    "aliceblue_app_code": ab_app,
+                    "aliceblue_api_secret": ab_sec,
+                    "aliceblue_session": "",
+                })
+                save_api_creds(creds)
+                saved_ab_sess = ""
+
+            access_token = saved_ab_sess
+
+            qp_low = {k.lower(): v for k, v in st.query_params.items()}
+            if not access_token and ab_app and ab_sec and qp_low.get("authcode") and qp_low.get("userid"):
+                with st.spinner("Completing AliceBlue login..."):
+                    session_data, msg = login_aliceblue_get_session(qp_low["userid"], qp_low["authcode"], ab_sec)
+                st.query_params.clear()
+                if session_data:
+                    creds["aliceblue_session"] = session_data["user_session"]
+                    creds["aliceblue_user_id"] = session_data.get("client_id", qp_low["userid"])
+                    save_api_creds(creds)
+                    st.success("Connected to AliceBlue!")
+                    time.sleep(0.5)
+                    st.rerun()
+                else:
+                    st.error(msg)
+
+            if ab_app and ab_sec and not access_token:
+                st.link_button(
+                    "🔗 Login with AliceBlue",
+                    get_aliceblue_login_url(ab_app),
+                    use_container_width=True,
+                )
+                pasted = st.text_input(
+                    "Redirect URL (only if not auto-redirected)",
+                    value="",
+                    type="password",
+                    placeholder="http://localhost:8503/?authCode=...&userId=...",
+                ).strip()
+                if pasted and st.button("Verify & Login", use_container_width=True):
+                    ac, uid = _parse_aliceblue_callback(pasted)
+                    if not (ac and uid):
+                        st.error("Paste the full redirect URL containing both authCode and userId.")
+                    else:
+                        with st.spinner("Verifying AliceBlue session..."):
+                            session_data, msg = login_aliceblue_get_session(uid, ac, ab_sec)
+                        if session_data:
+                            creds["aliceblue_session"] = session_data["user_session"]
+                            creds["aliceblue_user_id"] = session_data.get("client_id", uid)
+                            save_api_creds(creds)
+                            st.success("Connected to AliceBlue!")
+                            time.sleep(0.5)
+                            st.rerun()
+                        else:
+                            st.error(msg)
+            elif access_token:
+                st.success("Connected to AliceBlue ✅")
+                if st.button("Logout of AliceBlue", use_container_width=True):
+                    creds["aliceblue_session"] = ""
+                    save_api_creds(creds)
+                    st.rerun()
         else:
             saved_dt = creds.get("definedge_token", "")
             saved_ds = creds.get("definedge_secret", "")
@@ -1871,7 +2014,7 @@ with tab_eq:
                 # Show timestamp load status + batch loader for All F&O universe
                 loaded_spot_c = st.session_state.get("_candles_stocks", {})
                 spot_ltp_map = st.session_state.get("_ltp_snap_stocks", {})
-                key_field = "upstox_key" if api_provider == "Upstox" else "definedge_key"
+                key_field = _provider_key_field(api_provider)
                 missing_spot = [i for i in stock_insts if i["symbol"] not in loaded_spot_c]
                 if cur_sf.get("filter_ltp"):
                     min_l = float(cur_sf.get("ltp_min", 0.0))
@@ -2001,7 +2144,7 @@ with tab_fo:
                     st.session_state["_fo_loaded_once"] = True
                     exp_str = target_exp.strftime("%d-%b-%Y") if target_exp is not None else ""
 
-                    key_field = "upstox_key" if api_provider == "Upstox" else "definedge_key"
+                    key_field = _provider_key_field(api_provider)
                     loaded_c = st.session_state.get("_fo_candles", {})
                     scoped_keys = scoped_df[key_field].dropna().unique().tolist()
                     loaded_cnt = sum(1 for k in scoped_keys if k in loaded_c)
@@ -2031,6 +2174,7 @@ with tab_fo:
                                 "symbol": rec[key_field],
                                 "upstox_key": rec["upstox_key"],
                                 "definedge_key": rec["definedge_key"],
+                                "aliceblue_key": rec.get("aliceblue_key", rec["definedge_key"]),
                             }
                             for rec in batch_recs
                         ]
