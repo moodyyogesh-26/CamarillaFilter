@@ -1670,7 +1670,7 @@ else:
             saved_ab_sec = creds.get("aliceblue_api_secret", "")
             saved_ab_sess = creds.get("aliceblue_session", "")
 
-            ab_app = st.text_input("AliceBlue App Key (appCode)", value=saved_ab_app, type="password").strip()
+            ab_app = st.text_input("AliceBlue App Key", value=saved_ab_app, type="password").strip()
             ab_sec = st.text_input("AliceBlue API Secret", value=saved_ab_sec, type="password").strip()
 
             if ab_app != saved_ab_app or ab_sec != saved_ab_sec:
