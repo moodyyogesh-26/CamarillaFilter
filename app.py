@@ -1193,7 +1193,13 @@ def _render_styled_table(title: str, df_raw: pd.DataFrame, sf: Dict[str, Any], k
     )
 
 
-def _render_kpis(df_raw: pd.DataFrame, sf: Dict[str, Any], scope_label: Optional[str] = None) -> None:
+def _render_kpis(
+    df_raw: pd.DataFrame,
+    sf: Dict[str, Any],
+    scope_label: Optional[str] = None,
+    show_chips: bool = True,
+    count_label: str = "Scanned Symbols",
+) -> None:
     df = df_raw[df_raw["HasData"] == True].copy() if not df_raw.empty else pd.DataFrame()  # noqa: E712
     total = len(df)
     abv_h4 = int((df["LTP"] >= df["H4"]).sum()) if total and "H4" in df.columns else 0
@@ -1203,28 +1209,33 @@ def _render_kpis(df_raw: pd.DataFrame, sf: Dict[str, Any], scope_label: Optional
     recent_x = int((df["c1_recent"] | df["c2_recent"]).sum()) if total else 0
 
     top_str, top_sub = "—", "No data"
-    if total:
+    if total and "% CHG" in df.columns and df["% CHG"].notna().any():
         top_row = df.loc[df["% CHG"].idxmax()]
         top_str = str(top_row["Symbol"])
+        if "OptionType" in df.columns and "StrikePrice" in df.columns and pd.notna(top_row.get("StrikePrice")):
+            sp = float(top_row["StrikePrice"])
+            sp_txt = str(int(sp)) if sp.is_integer() else f"{sp:g}"
+            top_str = f"{top_str} {sp_txt} {top_row['OptionType']}"
         top_sub = f"{top_row['% CHG']:+.2f}%"
 
-    chips = [
-        f"Group: {scope_label or sf['group_sel']}",
-        f"TF: {sf['scan_tf']}",
-        f"Cam: {sf['cam_period']}",
-        f"BO: {sf['bo_period']} ({sf['c_size_pct']:.2f}%)",
-        f"Sort: {sf['sort_sel']}",
-    ]
-    if sf["filter_ltp"]:
-        chips.append(f"LTP ≥ {sf['ltp_min']:.0f}")
-    st.markdown(
-        '<div class="cf-active-bar">' + "".join(f'<span class="cf-chip">{c}</span>' for c in chips) + "</div>",
-        unsafe_allow_html=True,
-    )
+    if show_chips:
+        chips = [
+            f"Group: {scope_label or sf['group_sel']}",
+            f"TF: {sf['scan_tf']}",
+            f"Cam: {sf['cam_period']}",
+            f"BO: {sf['bo_period']} ({sf['c_size_pct']:.2f}%)",
+            f"Sort: {sf['sort_sel']}",
+        ]
+        if sf["filter_ltp"]:
+            chips.append(f"LTP ≥ {sf['ltp_min']:.0f}")
+        st.markdown(
+            '<div class="cf-active-bar">' + "".join(f'<span class="cf-chip">{c}</span>' for c in chips) + "</div>",
+            unsafe_allow_html=True,
+        )
     st.markdown(f"""
 <div class="cf-kpi-grid">
     <div class="cf-kpi-card">
-        <div class="cf-kpi-label">Scanned Symbols</div>
+        <div class="cf-kpi-label">{count_label}</div>
         <div class="cf-kpi-value">{total}</div>
         <div class="cf-kpi-sub">with valid OHLC</div>
     </div>
@@ -1930,20 +1941,30 @@ else:
         )
         if show_spot_uploads:
             st.subheader("1. Equity (CM) Bhavcopy")
-            cm_d, cm_b = st.columns([1.3, 1.0])
-            cm_date = cm_d.date_input("CM Date", value=today_ist - timedelta(days=1), max_value=today_ist, key="cm_pick_date", label_visibility="collapsed")
-            if cm_b.button("📥 Fetch", key="fetch_cm_btn", use_container_width=True):
-                with st.spinner("Fetching NSE CM Bhavcopy..."):
-                    found, raw, label = fetch_single_nse_bhavcopy(cm_date, segment="CM")
+            cm_range = st.date_input(
+                "CM OHLC Date / Range",
+                value=(today_ist - timedelta(days=14), today_ist - timedelta(days=1)),
+                max_value=today_ist,
+                key="cm_range_pick",
+                help="Select a single date for PD, ~14 days for PW (2 ISO weeks), or up to 65 days for PM.",
+            )
+            if st.button("📥 Fetch CM Range", key="fetch_cm_range_btn", use_container_width=True):
+                if isinstance(cm_range, (list, tuple)):
+                    sd = cm_range[0]
+                    ed = cm_range[1] if len(cm_range) > 1 else sd
+                else:
+                    sd = ed = cm_range
+                with st.spinner(f"Fetching CM Bhavcopy ({sd} to {ed})..."):
+                    raw, label, err = fetch_nse_bhavcopy_range(sd, ed, segment="CM")
                 if raw:
                     os.makedirs("data", exist_ok=True)
                     with open(FILES["CM_Bhavcopy"], "wb") as f:
                         f.write(raw)
                     save_meta("CM_Bhavcopy", label)
-                    st.success(f"CM Bhavcopy loaded: {label}")
+                    st.success(f"CM Data: {label}")
                     st.rerun()
                 else:
-                    st.error("No CM Bhavcopy found.")
+                    st.error(err)
             _render_manual_upload("CM_Bhavcopy", "Upload NSE CM Bhavcopy (CSV/ZIP)", "cm_up", "CM Bhavcopy", accept_multiple=True)
             meta = load_meta()
             if "CM_Bhavcopy" in meta and os.path.exists(FILES["CM_Bhavcopy"]):
@@ -2015,8 +2036,8 @@ with tab_eq:
 
             if not access_token and not cm_ohlc_map:
                 st.warning(
-                    "No live API session and no CM Bhavcopy loaded. Log in via Definedge/Upstox "
-                    "OR click Fetch under '1. Equity (CM) Bhavcopy' in the sidebar."
+                    "No live API session and no CM Bhavcopy loaded. Log in via Definedge/Upstox/AliceBlue "
+                    "OR click Fetch CM Range under 'Spot' -> '1. Equity (CM) Bhavcopy' in the sidebar."
                 )
                 return
 
@@ -2223,6 +2244,18 @@ with tab_fo:
                         st.session_state["_fo_candles"] = merged_c
                         st.rerun()
                     layout_view = fo_sf.get("layout", "↔️ Split")
+                    if layout_view == "📈 CE Max":
+                        kpi_df = df_res[df_res["OptionType"] == "CE"]
+                    elif layout_view == "📉 PE Max":
+                        kpi_df = df_res[df_res["OptionType"] == "PE"]
+                    else:
+                        kpi_df = df_res
+                    _render_kpis(
+                        kpi_df,
+                        fo_sf,
+                        show_chips=False,
+                        count_label="Scanned Contracts",
+                    )
                     if layout_view == "↔️ Split":
                         c1, c2 = st.columns(2)
                         with c1:

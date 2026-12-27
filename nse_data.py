@@ -334,8 +334,8 @@ def fetch_nse_bhavcopy_range(start_date, end_date, segment: str = "FO"):
         start_date, end_date = end_date, start_date
 
     span_days = (end_date - start_date).days
-    if span_days > 45:
-        return None, None, "Please select a date range of 45 days or fewer."
+    if span_days > 65:
+        return None, None, "Please select a date range of 65 days or fewer."
 
     url_tpl = NSE_CM_BHAV_URL_TEMPLATE if segment.upper() == "CM" else NSE_FO_BHAV_URL_TEMPLATE
     cache_dir = CM_BHAV_CACHE_DIR if segment.upper() == "CM" else FO_BHAV_CACHE_DIR
