@@ -152,6 +152,32 @@ def get_active_theme_mode() -> str:
 
 def inject_theme_css(theme_mode: str) -> None:
     t = THEMES.get(theme_mode, THEMES["light"])
+    ready_badge_svg = (
+        "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E"
+        "%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E"
+        "%3Cstop offset='0%25' stop-color='%2334d399'/%3E%3Cstop offset='100%25' stop-color='%23059669'/%3E"
+        "%3C/linearGradient%3E%3C/defs%3E"
+        "%3Cpath fill='url(%23g)' d='M23 12l-2.44-2.79.34-3.69-3.61-.82-1.89-3.2L12 2.96 8.6 1.5 "
+        "6.71 4.69 3.1 5.5l.34 3.7L1 12l2.44 2.79-.34 3.7 3.61.82 1.89 3.2L12 21.04l3.4 1.46 "
+        "1.89-3.2 3.61-.82-.34-3.69L23 12z'/%3E"
+        "%3Cpath fill='none' stroke='%23ffffff' stroke-width='2.4' stroke-linecap='round' "
+        "stroke-linejoin='round' d='M8.6 12.3l2.3 2.3 4.8-5'/%3E%3C/svg%3E"
+    )
+    badge_selectors = []
+    if os.path.exists(FILES["FO_Bhavcopy"]):
+        badge_selectors.append(".st-key-chk_ctrl_options_uploads label p")
+    if os.path.exists(FILES["CM_Bhavcopy"]):
+        badge_selectors.append(".st-key-chk_ctrl_spot_uploads label p")
+    ready_badge_css = ""
+    if badge_selectors:
+        p_sel = ", ".join(badge_selectors)
+        after_sel = ", ".join(f"{s}::after" for s in badge_selectors)
+        ready_badge_css = (
+            f"{p_sel} {{ display: inline-flex !important; align-items: center !important; gap: 7px !important; }}\n"
+            f"{after_sel} {{ content: ''; display: inline-block; width: 18px; height: 18px; flex-shrink: 0; "
+            f"background-image: url(\"{ready_badge_svg}\"); background-size: contain; background-repeat: no-repeat; "
+            f"filter: drop-shadow(0 1px 4px rgba(16, 185, 129, 0.45)); }}"
+        )
     st.markdown(f"""
 <style>
     hr {{ margin-top: 0.45em !important; margin-bottom: 0.45em !important; }}
@@ -487,6 +513,7 @@ def inject_theme_css(theme_mode: str) -> None:
         border-color: {t['mode_border']};
         color: {t['mode_text']};
     }}
+    {ready_badge_css}
 </style>
 """, unsafe_allow_html=True)
 
@@ -1828,78 +1855,99 @@ else:
 
         today_ist = get_ist_now().date()
 
-        # Equity (CM) Bhavcopy for fallback / offline Camarilla levels
-        st.subheader("1. Equity (CM) Bhavcopy")
-        cm_d, cm_b = st.columns([1.3, 1.0])
-        cm_date = cm_d.date_input("CM Date", value=today_ist - timedelta(days=1), max_value=today_ist, key="cm_pick_date", label_visibility="collapsed")
-        if cm_b.button("📥 Fetch", key="fetch_cm_btn", use_container_width=True):
-            with st.spinner("Fetching NSE CM Bhavcopy..."):
-                found, raw, label = fetch_single_nse_bhavcopy(cm_date, segment="CM")
-            if raw:
-                os.makedirs("data", exist_ok=True)
-                with open(FILES["CM_Bhavcopy"], "wb") as f:
-                    f.write(raw)
-                save_meta("CM_Bhavcopy", label)
-                st.success(f"CM Bhavcopy loaded: {label}")
-                st.rerun()
-            else:
-                st.error("No CM Bhavcopy found.")
-        _render_manual_upload("CM_Bhavcopy", "Upload NSE CM Bhavcopy (CSV/ZIP)", "cm_up", "CM Bhavcopy", accept_multiple=True)
-        meta = load_meta()
-        if "CM_Bhavcopy" in meta and os.path.exists(FILES["CM_Bhavcopy"]):
-            st.caption(f"📅 CM Data: {meta['CM_Bhavcopy']}")
+        saved_expiry_type = st.session_state.get("cf_expiry_type_saved", "Current Month")
+        target_expiry_idx = 0 if saved_expiry_type == "Current Month" else 1
 
-        # F&O Bhavcopy for Options Camarilla Scanner
-        st.subheader("2. Options Bhavcopy (F&O)")
-        expiry_type = st.radio("Expiry", ["Current Month", "Next Month"], index=0, horizontal=True)
-        target_expiry_idx = 0 if expiry_type == "Current Month" else 1
-
-        sc_d, sc_b = st.columns([1.3, 1.0])
-        strike_date = sc_d.date_input("Strike Date", value=today_ist - timedelta(days=1), max_value=today_ist, key="fo_strike_date", label_visibility="collapsed")
-        if sc_b.button("📥 Strike", key="fetch_strike_btn", use_container_width=True):
-            with st.spinner("Fetching Strike Selection..."):
-                found, raw, label = fetch_single_nse_bhavcopy(strike_date, segment="FO")
-            if raw:
-                os.makedirs("data", exist_ok=True)
-                with open(FILES["Strike_Selection"], "wb") as f:
-                    f.write(raw)
-                save_meta("Strike_Selection", label)
-                st.success(f"Strike Selection: {label}")
-                st.rerun()
-            else:
-                st.error("No F&O Bhavcopy found.")
-        _render_manual_upload("Strike_Selection", "Upload Strike Selection (CSV/ZIP)", "fo_strike_up", "Strike Selection")
-        meta = load_meta()
-        if "Strike_Selection" in meta and os.path.exists(FILES["Strike_Selection"]):
-            st.caption(f"📅 Strike Data: {meta['Strike_Selection']}")
-
-        fo_range = st.date_input(
-            "F&O OHLC Date / Range",
-            value=(today_ist - timedelta(days=7), today_ist - timedelta(days=1)),
-            max_value=today_ist,
-            key="fo_range_pick",
+        show_options_uploads = st.checkbox(
+            "Options",
+            value=False,
+            key="chk_ctrl_options_uploads",
         )
-        if st.button("📥 Fetch F&O Range", key="fetch_fo_range_btn", use_container_width=True):
-            if isinstance(fo_range, (list, tuple)):
-                sd = fo_range[0]
-                ed = fo_range[1] if len(fo_range) > 1 else sd
-            else:
-                sd = ed = fo_range
-            with st.spinner(f"Fetching F&O Bhavcopy ({sd} to {ed})..."):
-                raw, label, err = fetch_nse_bhavcopy_range(sd, ed, segment="FO")
-            if raw:
-                os.makedirs("data", exist_ok=True)
-                with open(FILES["FO_Bhavcopy"], "wb") as f:
-                    f.write(raw)
-                save_meta("FO_Bhavcopy", label)
-                st.success(f"F&O Data: {label}")
-                st.rerun()
-            else:
-                st.error(err)
-        _render_manual_upload("FO_Bhavcopy", "Upload F&O Bhavcopy (CSV/ZIP)", "fo_bhav_up", "F&O Bhavcopy", accept_multiple=True)
-        meta = load_meta()
-        if "FO_Bhavcopy" in meta and os.path.exists(FILES["FO_Bhavcopy"]):
-            st.caption(f"📅 F&O Data: {meta['FO_Bhavcopy']}")
+        if show_options_uploads:
+            st.subheader("1. Strike Selection (ATM)")
+            expiry_type = st.radio(
+                "Expiry",
+                ["Current Month", "Next Month"],
+                index=target_expiry_idx,
+                horizontal=True,
+                key="cf_expiry_type",
+            )
+            st.session_state["cf_expiry_type_saved"] = expiry_type
+            target_expiry_idx = 0 if expiry_type == "Current Month" else 1
+
+            sc_d, sc_b = st.columns([1.3, 1.0])
+            strike_date = sc_d.date_input("Strike Date", value=today_ist - timedelta(days=1), max_value=today_ist, key="fo_strike_date", label_visibility="collapsed")
+            if sc_b.button("📥 Strike", key="fetch_strike_btn", use_container_width=True):
+                with st.spinner("Fetching Strike Selection..."):
+                    found, raw, label = fetch_single_nse_bhavcopy(strike_date, segment="FO")
+                if raw:
+                    os.makedirs("data", exist_ok=True)
+                    with open(FILES["Strike_Selection"], "wb") as f:
+                        f.write(raw)
+                    save_meta("Strike_Selection", label)
+                    st.success(f"Strike Selection: {label}")
+                    st.rerun()
+                else:
+                    st.error("No F&O Bhavcopy found.")
+            _render_manual_upload("Strike_Selection", "Upload Strike Selection (CSV/ZIP)", "fo_strike_up", "Strike Selection")
+            meta = load_meta()
+            if "Strike_Selection" in meta and os.path.exists(FILES["Strike_Selection"]):
+                st.caption(f"📅 Strike Data: {meta['Strike_Selection']}")
+
+            st.subheader("2. Options Bhavcopy (F&O)")
+            fo_range = st.date_input(
+                "F&O OHLC Date / Range",
+                value=(today_ist - timedelta(days=7), today_ist - timedelta(days=1)),
+                max_value=today_ist,
+                key="fo_range_pick",
+            )
+            if st.button("📥 Fetch F&O Range", key="fetch_fo_range_btn", use_container_width=True):
+                if isinstance(fo_range, (list, tuple)):
+                    sd = fo_range[0]
+                    ed = fo_range[1] if len(fo_range) > 1 else sd
+                else:
+                    sd = ed = fo_range
+                with st.spinner(f"Fetching F&O Bhavcopy ({sd} to {ed})..."):
+                    raw, label, err = fetch_nse_bhavcopy_range(sd, ed, segment="FO")
+                if raw:
+                    os.makedirs("data", exist_ok=True)
+                    with open(FILES["FO_Bhavcopy"], "wb") as f:
+                        f.write(raw)
+                    save_meta("FO_Bhavcopy", label)
+                    st.success(f"F&O Data: {label}")
+                    st.rerun()
+                else:
+                    st.error(err)
+            _render_manual_upload("FO_Bhavcopy", "Upload F&O Bhavcopy (CSV/ZIP)", "fo_bhav_up", "F&O Bhavcopy", accept_multiple=True)
+            meta = load_meta()
+            if "FO_Bhavcopy" in meta and os.path.exists(FILES["FO_Bhavcopy"]):
+                st.caption(f"📅 F&O Data: {meta['FO_Bhavcopy']}")
+
+        show_spot_uploads = st.checkbox(
+            "Spot",
+            value=False,
+            key="chk_ctrl_spot_uploads",
+        )
+        if show_spot_uploads:
+            st.subheader("1. Equity (CM) Bhavcopy")
+            cm_d, cm_b = st.columns([1.3, 1.0])
+            cm_date = cm_d.date_input("CM Date", value=today_ist - timedelta(days=1), max_value=today_ist, key="cm_pick_date", label_visibility="collapsed")
+            if cm_b.button("📥 Fetch", key="fetch_cm_btn", use_container_width=True):
+                with st.spinner("Fetching NSE CM Bhavcopy..."):
+                    found, raw, label = fetch_single_nse_bhavcopy(cm_date, segment="CM")
+                if raw:
+                    os.makedirs("data", exist_ok=True)
+                    with open(FILES["CM_Bhavcopy"], "wb") as f:
+                        f.write(raw)
+                    save_meta("CM_Bhavcopy", label)
+                    st.success(f"CM Bhavcopy loaded: {label}")
+                    st.rerun()
+                else:
+                    st.error("No CM Bhavcopy found.")
+            _render_manual_upload("CM_Bhavcopy", "Upload NSE CM Bhavcopy (CSV/ZIP)", "cm_up", "CM Bhavcopy", accept_multiple=True)
+            meta = load_meta()
+            if "CM_Bhavcopy" in meta and os.path.exists(FILES["CM_Bhavcopy"]):
+                st.caption(f"📅 CM Data: {meta['CM_Bhavcopy']}")
 
         st.markdown("---")
         st.header("Auto Refresh")
@@ -1987,14 +2035,7 @@ with tab_eq:
                         label_visibility="collapsed",
                     )
                 else:
-                    spot_scope = st.radio(
-                        "Spot Scope",
-                        options=["All Spot"],
-                        index=0,
-                        horizontal=True,
-                        key="spot_scope_radio_all",
-                        label_visibility="collapsed",
-                    )
+                    spot_scope = "All Spot"
                 use_spot_group = spot_scope == "Selected Group"
                 if use_spot_group:
                     stock_syms = _get_group_symbols(cur_sf["group_sel"])
@@ -2106,14 +2147,7 @@ with tab_fo:
                             label_visibility="collapsed",
                         )
                     else:
-                        opt_scope = st.radio(
-                            "Options Scope",
-                            options=["All F&O"],
-                            index=0,
-                            horizontal=True,
-                            key="fo_scope_radio_all",
-                            label_visibility="collapsed",
-                        )
+                        opt_scope = "All F&O"
                     use_group_scope = opt_scope == "Selected Group"
                     if use_group_scope and fo_sf["group_sel"] != "All Groups":
                         grp_syms = set(_get_group_symbols(fo_sf["group_sel"]))
