@@ -6,6 +6,7 @@ import gzip
 import io
 import json
 import os
+import pickle
 import re
 import zipfile
 from datetime import datetime, timedelta, timezone
@@ -27,6 +28,11 @@ FO_BHAV_CACHE_DIR = os.path.join(DATA_DIR, "bhav_cache_fo")
 CM_BHAV_CACHE_DIR = os.path.join(DATA_DIR, "bhav_cache_cm")
 
 NSE_JSON_PATH = "NSE.json"
+NSE_PARSED_CACHE = os.path.join(DATA_DIR, "_nse_parsed.pkl")
+_NSE_KEEP_COLS = [
+    "segment", "instrument_key", "exchange_token", "trading_symbol",
+    "name", "underlying_symbol", "strike_price", "instrument_type", "expiry", "lot_size",
+]
 NSE_JSON_URL = "https://assets.upstox.com/market-quote/instruments/exchange/NSE.json.gz"
 
 NSE_FO_BHAV_URL_TEMPLATE = (
@@ -288,6 +294,21 @@ def _fetch_nse_bhavcopy_for_date(
         with open(cache_path, "rb") as f:
             return f.read(), date_iso
 
+    sub_name = os.path.basename(os.path.normpath(cache_dir))
+    app_root = os.path.dirname(os.path.abspath(__file__)) if "__file__" in globals() else os.getcwd()
+    for sib_app in ("Q-Trendfilter", "JSTT-Scanner", "optionfilter"):
+        sib_path = os.path.normpath(os.path.join(app_root, "..", sib_app, "data", sub_name, f"{date_iso}.csv"))
+        try:
+            if os.path.exists(sib_path) and os.path.getsize(sib_path) > 0:
+                with open(sib_path, "rb") as sfh:
+                    raw_b = sfh.read()
+                os.makedirs(cache_dir, exist_ok=True)
+                with open(cache_path, "wb") as lfh:
+                    lfh.write(raw_b)
+                return raw_b, date_iso
+        except Exception:
+            pass
+
     if target_date.weekday() >= 5:
         return None, None
 
@@ -415,15 +436,39 @@ def ensure_fresh_nse_json() -> None:
 
 @st.cache_data(show_spinner=False)
 def load_nse_instruments() -> Tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
-    """Load NSE.json split into (eq_df, idx_df, fo_df)."""
+    """Load NSE.json split into (eq_df, idx_df, fo_df) with fast binary pickle sidecar."""
     if not os.path.exists(NSE_JSON_PATH):
         return pd.DataFrame(), pd.DataFrame(), pd.DataFrame()
 
-    try:
-        df = pd.read_json(NSE_JSON_PATH)
-    except Exception as e:
-        st.error(f"Error loading NSE.json: {e}")
-        return pd.DataFrame(), pd.DataFrame(), pd.DataFrame()
+    sig = _file_sig(NSE_JSON_PATH)
+    df = None
+    if sig and os.path.exists(NSE_PARSED_CACHE):
+        try:
+            with open(NSE_PARSED_CACHE, "rb") as pf:
+                cached = pickle.load(pf)
+            if isinstance(cached, dict) and cached.get("sig") == sig:
+                df = cached["df"]
+        except Exception:
+            df = None
+
+    if df is None:
+        try:
+            df = pd.read_json(NSE_JSON_PATH)
+            keep = [c for c in _NSE_KEEP_COLS if c in df.columns]
+            if keep:
+                df = df[keep].copy()
+            if sig:
+                try:
+                    os.makedirs(os.path.dirname(NSE_PARSED_CACHE), exist_ok=True)
+                    tmp_p = f"{NSE_PARSED_CACHE}.{os.getpid()}.tmp"
+                    with open(tmp_p, "wb") as pf:
+                        pickle.dump({"sig": sig, "df": df}, pf, protocol=pickle.HIGHEST_PROTOCOL)
+                    os.replace(tmp_p, NSE_PARSED_CACHE)
+                except Exception:
+                    pass
+        except Exception as e:
+            st.error(f"Error loading NSE.json: {e}")
+            return pd.DataFrame(), pd.DataFrame(), pd.DataFrame()
 
     if df.empty or "segment" not in df.columns:
         return pd.DataFrame(), pd.DataFrame(), pd.DataFrame()

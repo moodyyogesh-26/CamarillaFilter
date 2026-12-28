@@ -35,7 +35,7 @@ SORT_OPTIONS = [
     "% Diff",
 ]
 PERIOD_OPTIONS = ["PD", "PW", "PM"]
-SCAN_TF_OPTIONS = ["5", "15", "30", "60", "D"]
+SCAN_TF_OPTIONS = ["2", "3", "5", "10", "15", "30", "60", "120", "240", "D"]
 
 # All 15 stock groups from Camarilla Scanner v2.0 (with typos fixed: LAURUSLABS, ADANIPORTS)
 STOCK_GROUPS: Dict[str, List[str]] = {
