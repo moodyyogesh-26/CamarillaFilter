@@ -45,8 +45,11 @@ from camarilla import (
     SORT_OPTIONS,
     STOCK_GROUPS,
     TRAVEL_OPTIONS,
+    _normalize_candles,
+    _period_key,
     analyze_symbol_from_candles,
     analyze_symbol_from_ohlc,
+    compute_camarilla_levels,
     sort_scanner_df,
 )
 from nse_data import (
@@ -604,6 +607,18 @@ DEFAULT_FILTERS: Dict[str, Any] = {
     "show_bo": True,
     "show_levels": False,
     "cross_bg_filled": False,
+    # Hover Chart Mode (Visible chart.txt Camarilla Pivots + Q-Trend hover UX)
+    "hc_chart_mode": True,
+    "hc_show_h56_l56": True,
+    "hc_show_h12_l12": False,
+    "hc_show_l45_mid": True,
+    "hc_show_all_mids": False,
+    "hc_show_cpr": False,
+    "hc_show_zones": False,
+    "hc_show_prices": True,
+    "hc_show_hl_lines": True,
+    "hc_bars": 80,
+    "hc_width": 720,
     "layout": "↔️ Split",
     "min_strike": "1000",
     "max_lot": "300",
@@ -915,6 +930,79 @@ def render_filter_sidebar(show_options_controls: bool = False) -> Dict[str, Any]
             key="cfw_cross_fill",
         )
 
+        st.markdown("---")
+        hc_chart_mode = st.checkbox(
+            "Chart Hover Mode",
+            value=bool(sf.get("hc_chart_mode", True)),
+            help="ON = TradingView-style Camarilla candlestick chart on Symbol hover. OFF = compact metric hover card.",
+            key="cfw_hc_mode",
+        )
+        with st.expander("Hover Chart Settings", expanded=False):
+            hcc1, hcc2 = st.columns(2)
+            hc_show_h56_l56 = hcc1.checkbox(
+                "H5/H6 & L5/L6",
+                value=bool(sf.get("hc_show_h56_l56", True)),
+                help="Show H5, H6, L5, and L6 Camarilla pivot lines.",
+                key="cfw_hc_h56",
+            )
+            hc_show_h12_l12 = hcc2.checkbox(
+                "H1/H2 & L1/L2",
+                value=bool(sf.get("hc_show_h12_l12", False)),
+                help="Show inner H1, H2, L1, and L2 Camarilla pivot lines.",
+                key="cfw_hc_h12",
+            )
+            hcc3, hcc4 = st.columns(2)
+            hc_show_l45_mid = hcc3.checkbox(
+                "L4-L5 Mid",
+                value=bool(sf.get("hc_show_l45_mid", True)),
+                help="Show the thin dotted midline between L4 and L5 (as in Visible chart.txt).",
+                key="cfw_hc_l45m",
+            )
+            hc_show_all_mids = hcc4.checkbox(
+                "All Midlines",
+                value=bool(sf.get("hc_show_all_mids", False)),
+                help="Show all Camarilla midlines (2-3, 3-4, 4-5, 5-6).",
+                key="cfw_hc_allm",
+            )
+            hcc5, hcc6 = st.columns(2)
+            hc_show_cpr = hcc5.checkbox(
+                "CPR (P/TC/BC)",
+                value=bool(sf.get("hc_show_cpr", False)),
+                help="Show Central Pivot Range (P, TC, BC, CP) from Visible chart.txt.",
+                key="cfw_hc_cpr",
+            )
+            hc_show_zones = hcc6.checkbox(
+                "Pivot Zones",
+                value=bool(sf.get("hc_show_zones", False)),
+                help="Shade H3-H4, L3-L4, H4-H6, and L4-L6 pivot zones.",
+                key="cfw_hc_zones",
+            )
+            hcc7, hcc8 = st.columns(2)
+            hc_show_prices = hcc7.checkbox(
+                "Show Prices",
+                value=bool(sf.get("hc_show_prices", True)),
+                help="Show price values next to pivot labels, e.g., H4 (1,969.9).",
+                key="cfw_hc_px",
+            )
+            hc_show_hl_lines = hcc8.checkbox(
+                "High / Low / PC",
+                value=bool(sf.get("hc_show_hl_lines", True)),
+                help="Show High, Low, and previous close dotted lines and axis tags.",
+                key="cfw_hc_hl",
+            )
+            hc_bars = st.slider(
+                "Candles Shown",
+                min_value=25, max_value=150,
+                value=int(sf.get("hc_bars", 80)), step=5,
+                key="cfw_hc_bars",
+            )
+            hc_width = st.slider(
+                "Chart Width (px)",
+                min_value=380, max_value=820,
+                value=int(sf.get("hc_width", 720)), step=20,
+                key="cfw_hc_width",
+            )
+
         st.caption("Scrip Columns")
         chk_tv = st.checkbox(
             "TV",
@@ -968,6 +1056,17 @@ def render_filter_sidebar(show_options_controls: bool = False) -> Dict[str, Any]
             "show_bo": show_bo,
             "show_levels": show_levels,
             "cross_bg_filled": cross_bg_filled,
+            "hc_chart_mode": hc_chart_mode,
+            "hc_show_h56_l56": hc_show_h56_l56,
+            "hc_show_h12_l12": hc_show_h12_l12,
+            "hc_show_l45_mid": hc_show_l45_mid,
+            "hc_show_all_mids": hc_show_all_mids,
+            "hc_show_cpr": hc_show_cpr,
+            "hc_show_zones": hc_show_zones,
+            "hc_show_prices": hc_show_prices,
+            "hc_show_hl_lines": hc_show_hl_lines,
+            "hc_bars": int(hc_bars),
+            "hc_width": int(hc_width),
             "layout": layout_view,
             "min_strike": min_strike,
             "max_lot": max_lot,
@@ -1083,7 +1182,138 @@ def _build_display_frame(df_raw: pd.DataFrame, sf: Dict[str, Any], include_fo_co
     return disp, df, col_map
 
 
-def _render_styled_table(title: str, df_raw: pd.DataFrame, sf: Dict[str, Any], key_prefix: str, include_fo_cols: bool = False) -> None:
+def _safe_round(val: Any, nd: int = 2) -> Optional[float]:
+    try:
+        fv = float(val)
+        if not np.isfinite(fv):
+            return None
+        return round(fv, nd)
+    except Exception:
+        return None
+
+
+def _build_hover_chart_payload(
+    df_c: pd.DataFrame,
+    m_row: Dict[str, Any],
+    sf: Dict[str, Any],
+    max_bars: int,
+) -> Optional[Dict[str, Any]]:
+    """Build compact candlestick + Camarilla Pivots JSON payload for Symbol hover."""
+    df_n = _normalize_candles(df_c)
+    if len(df_n) < 2:
+        return None
+
+    cam_mode = str(sf.get("cam_period", "PD"))
+    ts_list = df_n["timestamp"].tolist()
+    pkeys = [_period_key(ts, cam_mode) for ts in ts_list]
+    cur_pkey = pkeys[-1]
+
+    # Identify strictly previous period for CPR & prev_c (and fallback levels)
+    prev_h = prev_l = prev_c = None
+    uniq_pkeys = list(dict.fromkeys(pkeys))
+    if len(uniq_pkeys) >= 2:
+        prev_pk = uniq_pkeys[-2]
+        prev_idx = [i for i, pk in enumerate(pkeys) if pk == prev_pk]
+        if prev_idx:
+            df_prev = df_n.iloc[prev_idx]
+            prev_h = float(df_prev["high"].max())
+            prev_l = float(df_prev["low"].min())
+            prev_c = float(df_prev["close"].iloc[-1])
+
+    lvls: Dict[str, Optional[float]] = {}
+    for k in ("H6", "H5", "H4", "H3", "H2", "H1", "L1", "L2", "L3", "L4", "L5", "L6"):
+        lvls[k] = _safe_round(m_row.get(k))
+
+    if prev_h is not None and prev_l is not None and prev_c is not None:
+        calc_lv = compute_camarilla_levels(prev_h, prev_l, prev_c)
+        for k, v in calc_lv.items():
+            if lvls.get(k) is None:
+                lvls[k] = _safe_round(v)
+
+    cpr: Dict[str, Optional[float]] = {}
+    if prev_h is not None and prev_l is not None and prev_c is not None:
+        p_val = (prev_h + prev_l + prev_c) / 3.0
+        bc_val = (prev_h + prev_l) / 2.0
+        tc_val = p_val - bc_val + p_val
+        cpr = {
+            "P": _safe_round(p_val),
+            "BC": _safe_round(bc_val),
+            "TC": _safe_round(tc_val),
+            "CP": _safe_round(prev_c),
+        }
+
+    def _mid(a: str, b: str) -> Optional[float]:
+        va, vb = lvls.get(a), lvls.get(b)
+        if va is None or vb is None:
+            return None
+        return round((va + vb) / 2.0, 2)
+
+    mids = {
+        "r2r3": _mid("H2", "H3"),
+        "s2s3": _mid("L2", "L3"),
+        "r3r4": _mid("H3", "H4"),
+        "s3s4": _mid("L3", "L4"),
+        "r4r5": _mid("H4", "H5"),
+        "s4s5": _mid("L4", "L5"),
+        "r5r6": _mid("H5", "H6"),
+        "s5s6": _mid("L5", "L6"),
+    }
+
+    start_pos = max(0, len(df_n) - max_bars)
+    tail = df_n.iloc[start_pos:]
+    tail_pkeys = pkeys[start_pos:]
+
+    # First index in visible slice belonging to the current Camarilla period
+    piv_start_idx = 0
+    for i, pk in enumerate(tail_pkeys):
+        if pk == cur_pkey:
+            piv_start_idx = i
+            break
+
+    bars: List[List[Any]] = []
+    prev_day = None
+    for row_t in tail.itertuples(index=False):
+        dt = row_t.timestamp
+        d_key = (dt.year, dt.month, dt.day)
+        day_lbl = str(dt.day) if (prev_day is not None and d_key != prev_day) else ""
+        if prev_day is None and cam_mode == "PD":
+            day_lbl = ""
+        prev_day = d_key
+        time_lbl = f"{dt.hour}:{dt.minute:02d}"
+        bars.append([
+            day_lbl,
+            time_lbl,
+            round(float(row_t.open), 2),
+            round(float(row_t.high), 2),
+            round(float(row_t.low), 2),
+            round(float(row_t.close), 2),
+        ])
+
+    ltp_val = _safe_round(m_row.get("LTP"))
+    if ltp_val is None or ltp_val <= 0:
+        ltp_val = bars[-1][5]
+
+    return {
+        "tf": str(sf.get("scan_tf", "15")),
+        "cam": cam_mode,
+        "bars": bars,
+        "pivIdx": piv_start_idx,
+        "prevC": _safe_round(prev_c),
+        "ltp": ltp_val,
+        "lv": lvls,
+        "cpr": cpr,
+        "mids": mids,
+    }
+
+
+def _render_styled_table(
+    title: str,
+    df_raw: pd.DataFrame,
+    sf: Dict[str, Any],
+    key_prefix: str,
+    include_fo_cols: bool = False,
+    candles_map: Optional[Dict[str, pd.DataFrame]] = None,
+) -> None:
     disp, meta_df, col_map = _build_display_frame(df_raw, sf, include_fo_cols=include_fo_cols)
     ts = get_ist_now().strftime("%Y-%m-%d_%H-%M-%S")
     fname = f"{key_prefix}_{ts}.csv"
@@ -1209,8 +1439,75 @@ def _render_styled_table(title: str, df_raw: pd.DataFrame, sf: Dict[str, Any], k
         align_cls = " col-sym" if col == "Symbol" else ""
         thead_cells.append(f'<th data-col="{ci}" data-type="{dtype}" class="{align_cls}">{_esc(col)}</th>')
 
+    hc_chart_mode = bool(sf.get("hc_chart_mode", True))
+    hc_bars_n = max(25, min(150, int(sf.get("hc_bars", 80))))
+    hc_width_px = max(380, min(820, int(sf.get("hc_width", 720))))
+    hc_cache: Optional[Dict[Any, Any]] = None
+    try:
+        hc_cache = st.session_state.setdefault("_hc_payload_cache", {})
+        if len(hc_cache) > 600:
+            hc_cache.clear()
+    except Exception:
+        hc_cache = None
+    cam_mode_str = str(sf.get("cam_period", "PD"))
+    scan_tf_str = str(sf.get("scan_tf", "15"))
+    hover_info: Dict[str, Dict[str, Any]] = {}
+    hover_charts: Dict[str, Dict[str, Any]] = {}
+    meta_records = meta_df.to_dict("records")
+
     body_rows: List[str] = []
-    for sr_idx, row_vals, st_row in zip(sr_indices, disp_records, style_records):
+    for sr_idx, row_vals, st_row, m_row in zip(sr_indices, disp_records, style_records, meta_records):
+        rid = str(sr_idx)
+        ck = str(m_row.get("_chart_key", "") or m_row.get("Symbol", "") or "")
+        sym_lbl = str(m_row.get("Symbol", "") or "")
+        if include_fo_cols and "StrikePrice" in m_row and "OptionType" in m_row and pd.notna(m_row.get("StrikePrice")):
+            sp = float(m_row["StrikePrice"])
+            sp_txt = str(int(sp)) if sp.is_integer() else f"{sp:g}"
+            disp_name = f"{sym_lbl} {sp_txt} {m_row['OptionType']}"
+        else:
+            disp_name = sym_lbl
+
+        ltp_r = _safe_round(m_row.get("LTP"))
+        chg_r = _safe_round(m_row.get("% CHG"))
+        hover_info[rid] = {
+            "name": disp_name,
+            "ltp": f"{ltp_r:.2f}" if ltp_r is not None else "N/A",
+            "pct": f"{chg_r:+.2f}%" if chg_r is not None else "N/A",
+            "pctUp": bool((chg_r or 0.0) >= 0),
+            "travel": str(m_row.get("Travel", "") or "—"),
+            "bo": str(m_row.get("BO Time", "") or "—"),
+            "c1": str(m_row.get("Cross 1", "") or "—"),
+            "c2": str(m_row.get("Cross 2", "") or "—"),
+            "inside": str(m_row.get("Inside", "") or "—"),
+            "pdiff": f"{float(m_row['% Diff']):.2f}%" if m_row.get("% Diff") is not None and pd.notna(m_row.get("% Diff")) else "—",
+            "h4": f"{float(m_row['H4']):.2f}" if m_row.get("H4") is not None and pd.notna(m_row.get("H4")) else "—",
+            "h3": f"{float(m_row['H3']):.2f}" if m_row.get("H3") is not None and pd.notna(m_row.get("H3")) else "—",
+            "l3": f"{float(m_row['L3']):.2f}" if m_row.get("L3") is not None and pd.notna(m_row.get("L3")) else "—",
+            "l4": f"{float(m_row['L4']):.2f}" if m_row.get("L4") is not None and pd.notna(m_row.get("L4")) else "—",
+        }
+        has_chart = False
+        if hc_chart_mode and candles_map and ck and ck in candles_map:
+            df_c = candles_map.get(ck)
+            if df_c is not None and not df_c.empty:
+                c_key = (
+                    ck,
+                    len(df_c),
+                    str(df_c["timestamp"].iloc[-1]) if "timestamp" in df_c.columns else "",
+                    _safe_round(df_c["close"].iloc[-1]) if "close" in df_c.columns else None,
+                    hc_bars_n,
+                    cam_mode_str,
+                    scan_tf_str,
+                    ltp_r,
+                )
+                cp = hc_cache.get(c_key) if hc_cache is not None else None
+                if cp is None:
+                    cp = _build_hover_chart_payload(df_c, m_row, sf, hc_bars_n)
+                    if cp and hc_cache is not None:
+                        hc_cache[c_key] = cp
+                if cp:
+                    hover_charts[rid] = cp
+                    has_chart = True
+
         tds = [f'<td class="td-sr" data-val="{sr_idx}">{sr_idx}</td>']
         for col in cols:
             raw_v = row_vals[col]
@@ -1219,7 +1516,9 @@ def _render_styled_table(title: str, df_raw: pd.DataFrame, sf: Dict[str, Any], k
             sv = _esc(_sort_val(col, raw_v))
             style_attr = f' style="{st_css}"' if st_css else ""
             if col == "Symbol":
-                tds.append(f'<td class="td-sym" data-val="{sv}"{style_attr}>{txt}</td>')
+                cls_sym = "td-sym has-chart" if has_chart else "td-sym has-hover"
+                inner = f'<span class="sym-hover">{txt}</span>'
+                tds.append(f'<td class="{cls_sym}" data-rid="{_esc(rid)}" data-val="{sv}"{style_attr}>{inner}</td>')
             elif col == "Tradingview Scrip":
                 tv_clean = str(raw_v or "").strip().rstrip(",").strip()
                 tv_attr = f' data-tv="{_esc(tv_clean)}"' if tv_clean else ""
@@ -1239,9 +1538,29 @@ def _render_styled_table(title: str, df_raw: pd.DataFrame, sf: Dict[str, Any], k
     sel_bg = "rgba(56, 189, 248, 0.24)" if is_dark else "rgba(37, 99, 235, 0.16)"
     anchor_col = "#38bdf8" if is_dark else "#2563eb"
     toast_bg = "#0ea5e9" if is_dark else "#1d4ed8"
-    tbl_max_h = min(760, max(240, 44 + len(disp) * 33))
-    iframe_h = min(800, max(285, 52 + len(disp) * 33))
+    min_tbl_h = 240
+    min_if_h = 285
+    tbl_max_h = min(760, max(min_tbl_h, 44 + len(disp) * 33))
+    iframe_h = min(800, max(min_if_h, 52 + len(disp) * 33))
     scan_tf_js = json.dumps(str(sf.get("scan_tf", "15")))
+    info_json = json.dumps(hover_info, separators=(",", ":")).replace("</", "<\\/")
+    charts_json = json.dumps(hover_charts, separators=(",", ":")).replace("</", "<\\/")
+    hc_cfg_json = json.dumps({
+        "dark": is_dark,
+        "chartMode": hc_chart_mode,
+        "width": hc_width_px,
+        "showH56": bool(sf.get("hc_show_h56_l56", True)),
+        "showH12": bool(sf.get("hc_show_h12_l12", False)),
+        "showL45Mid": bool(sf.get("hc_show_l45_mid", True)),
+        "showAllMids": bool(sf.get("hc_show_all_mids", False)),
+        "showCpr": bool(sf.get("hc_show_cpr", False)),
+        "showZones": bool(sf.get("hc_show_zones", False)),
+        "showPrices": bool(sf.get("hc_show_prices", True)),
+        "showHlLines": bool(sf.get("hc_show_hl_lines", True)),
+        "camTf": str(sf.get("cam_period", "PD")),
+        "c1Lbl": str(sf.get("cross1_lvl", "H4")),
+        "c2Lbl": str(sf.get("cross2_lvl", "L4")),
+    }, separators=(",", ":"))
 
     html_doc = f"""<!DOCTYPE html>
 <html>
@@ -1292,7 +1611,35 @@ def _render_styled_table(title: str, df_raw: pd.DataFrame, sf: Dict[str, Any], k
   table.cf tbody td.td-sr {{ opacity: 0.6; font-size: 11.5px; width: 36px; font-variant-numeric: tabular-nums; }}
   table.cf tbody td.td-num {{ text-align: right; font-variant-numeric: tabular-nums; }}
   table.cf tbody td.td-sym {{ text-align: left; }}
+  table.cf tbody td.td-sym.has-chart, table.cf tbody td.td-sym.has-hover {{ cursor: pointer; }}
+  .sym-hover {{ border-bottom: 1px dotted rgba(100,116,139,0.55); padding-bottom: 1px; }}
+  table.cf tbody td.td-sym.has-chart:hover .sym-hover {{ border-bottom-color: #16a34a; }}
+  table.cf tbody td.td-sym.has-hover:hover .sym-hover {{ border-bottom-color: #2563eb; }}
   table.cf tbody td.td-tv {{ cursor: context-menu; }}
+  #hc-popup {{
+    position: fixed; display: none; z-index: 10040; pointer-events: none;
+    background: {menu_bg}; color: {t['text']};
+    border: 1px solid {t['border']}; border-radius: 10px;
+    box-shadow: {"0 16px 40px rgba(0,0,0,0.55)" if is_dark else "0 14px 36px rgba(15,23,42,0.22)"};
+    overflow: hidden;
+  }}
+  #hc-popup .vt-head {{
+    padding: 8px 11px 6px; border-bottom: 1px solid {t['border']};
+    background: {hdr_bg};
+  }}
+  #hc-popup .vt-title {{ font-weight: 800; font-size: 12.5px; }}
+  #hc-popup .vt-sub {{ font-size: 11px; opacity: 0.85; margin-top: 2px; font-variant-numeric: tabular-nums; }}
+  #hc-popup .vt-grid {{
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px 10px;
+    padding: 8px 11px; font-size: 11.5px; min-width: 245px;
+  }}
+  #hc-popup .vt-kv {{ display: flex; justify-content: space-between; gap: 6px; }}
+  #hc-popup .vt-k {{ opacity: 0.65; font-weight: 600; }}
+  #hc-popup .vt-v {{ font-weight: 700; font-variant-numeric: tabular-nums; }}
+  #hc-popup .vt-note {{
+    padding: 5px 11px 7px; font-size: 10px; opacity: 0.65;
+    border-top: 1px dashed {t['border']};
+  }}
   th.sort-asc::after {{ content: " ▲"; font-size: 10px; opacity: 0.7; }}
   th.sort-desc::after {{ content: " ▼"; font-size: 10px; opacity: 0.7; }}
   #copy-toast {{
@@ -1355,6 +1702,7 @@ def _render_styled_table(title: str, df_raw: pd.DataFrame, sf: Dict[str, Any], k
   </table>
 </div>
 <div id="tv-ctx-menu"></div>
+<div id="hc-popup"></div>
 <div id="copy-toast"></div>
 <script>
 (function() {{
@@ -1362,12 +1710,438 @@ def _render_styled_table(title: str, df_raw: pd.DataFrame, sf: Dict[str, Any], k
   const tbody = tbl.querySelector("tbody");
   const toast = document.getElementById("copy-toast");
   const ctxMenu = document.getElementById("tv-ctx-menu");
+  const localPopup = document.getElementById("hc-popup");
+  let hostWin = window;
+  let hostDoc = document;
+  let popup = localPopup;
+  let usePortal = false;
+  try {{
+    if (window.parent && window.parent !== window && window.parent.document && window.parent.document.body && window.frameElement) {{
+      hostWin = window.parent;
+      hostDoc = window.parent.document;
+      let pEl = hostDoc.getElementById("cf-hc-portal");
+      if (!pEl) {{
+        pEl = hostDoc.createElement("div");
+        pEl.id = "cf-hc-portal";
+        hostDoc.body.appendChild(pEl);
+      }}
+      pEl.style.cssText =
+        "position:fixed;display:none;z-index:999999;pointer-events:none;" +
+        "border-radius:10px;overflow:hidden;" +
+        "font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;" +
+        "border:1px solid {t['border']};" +
+        "background:{menu_bg};color:{t['text']};" +
+        "box-shadow:{'0 18px 46px rgba(0,0,0,0.58)' if is_dark else '0 16px 40px rgba(15,23,42,0.22)'};";
+      popup = pEl;
+      usePortal = true;
+    }}
+  }} catch (_) {{
+    hostWin = window;
+    hostDoc = document;
+    popup = localPopup;
+    usePortal = false;
+  }}
   const SCAN_TF = {scan_tf_js};
+  const INFO = {info_json};
+  const CHARTS = {charts_json};
+  const HC = {hc_cfg_json};
+  const svgCache = Object.create(null);
   let toastTimer = null;
   let anchorPos = null, focusPos = null, isDragging = false;
+  let activeRid = null;
+  let rafMoveId = 0, lastMx = 0, lastMy = 0;
 
   function escXml(s) {{
     return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }}
+  function fmtPx(v) {{
+    if (v === null || v === undefined || !isFinite(v)) return "";
+    const abs = Math.abs(v);
+    if (abs >= 1000) return v.toLocaleString("en-IN", {{ minimumFractionDigits: (Math.abs(v % 1) < 1e-4 ? 0 : 1), maximumFractionDigits: 2 }});
+    if (abs >= 100) return v.toLocaleString("en-IN", {{ minimumFractionDigits: (Math.abs(v % 1) < 1e-4 ? 0 : 1), maximumFractionDigits: 2 }});
+    return v.toLocaleString("en-IN", {{ minimumFractionDigits: (Math.abs(v % 1) < 1e-4 ? 0 : 2), maximumFractionDigits: 2 }});
+  }}
+  function fmtAxisPx(v) {{
+    if (v === null || v === undefined || !isFinite(v)) return "";
+    if (Math.abs(v) >= 100) return v.toLocaleString("en-IN", {{ minimumFractionDigits: 1, maximumFractionDigits: 1 }});
+    return v.toLocaleString("en-IN", {{ minimumFractionDigits: 2, maximumFractionDigits: 2 }});
+  }}
+  function placeNoOverlap(items, yMin, yMax, minGap) {{
+    const sorted = items.slice().sort(function(a, b) {{ return a.y - b.y; }});
+    for (let i = 0; i < sorted.length; i++) {{
+      sorted[i].adjY = Math.max(yMin, Math.min(yMax, sorted[i].y));
+      if (i > 0 && sorted[i].adjY - sorted[i - 1].adjY < minGap) {{
+        sorted[i].adjY = sorted[i - 1].adjY + minGap;
+      }}
+    }}
+    for (let i = sorted.length - 1; i >= 0; i--) {{
+      if (sorted[i].adjY > yMax) sorted[i].adjY = yMax;
+      if (i < sorted.length - 1 && sorted[i + 1].adjY - sorted[i].adjY < minGap) {{
+        sorted[i].adjY = sorted[i + 1].adjY - minGap;
+      }}
+    }}
+    return sorted;
+  }}
+  function hidePopup() {{
+    if (rafMoveId) {{ cancelAnimationFrame(rafMoveId); rafMoveId = 0; }}
+    if (popup) popup.style.display = "none";
+    activeRid = null;
+  }}
+  function movePopup(x, y) {{
+    if (!popup || popup.style.display === "none") return;
+    let cx = x, cy = y;
+    if (usePortal) {{
+      try {{
+        const fr = window.frameElement.getBoundingClientRect();
+        cx = fr.left + x;
+        cy = fr.top + y;
+      }} catch (_) {{}}
+    }}
+    const pw = popup.offsetWidth || 420;
+    const ph = popup.offsetHeight || 280;
+    const vw = hostWin.innerWidth || window.innerWidth;
+    const vh = hostWin.innerHeight || window.innerHeight;
+    let left = cx + 18;
+    if (left + pw > vw - 10) left = cx - pw - 16;
+    if (left < 8) left = Math.max(6, Math.min(vw - pw - 6, Math.floor((vw - pw) / 2)));
+    let top = cy - Math.floor(ph * 0.42);
+    if (top + ph > vh - 10) top = vh - ph - 10;
+    if (top < 8) top = 8;
+    popup.style.left = Math.round(left) + "px";
+    popup.style.top = Math.round(top) + "px";
+  }}
+  function renderCamChart(c, info, pw) {{
+    const D = HC.dark;
+    const bg = D ? "#0f172a" : "#ffffff";
+    const grid = D ? "rgba(148,163,184,0.12)" : "rgba(15,23,42,0.065)";
+    const divCol = D ? "#334155" : "#cbd5e1";
+    const dayCol = D ? "rgba(148,163,184,0.34)" : "rgba(100,116,139,0.40)";
+    const txtMain = D ? "#e2e8f0" : "#0f172a";
+    const txtMut = D ? "#94a3b8" : "#475569";
+    const bullFill = D ? "#0f172a" : "#ffffff";
+    const bullEdge = D ? "#cbd5e1" : "#4b5563";
+    const bearFill = D ? "#94a3b8" : "#616161";
+    const resCol = D ? "#f87171" : "#ff1744";
+    const supCol = D ? "#4ade80" : "#22a83c";
+    const midCol = D ? "rgba(74,222,128,0.60)" : "rgba(34,168,60,0.58)";
+    const cprCol = D ? "#60a5fa" : "#3179F5";
+    const hlBg = D ? "#334155" : "#dbeafe";
+    const hlFg = D ? "#e2e8f0" : "#0f172a";
+    const pcBg = D ? "#475569" : "#6b7280";
+    const ltpBg = D ? "#e2e8f0" : "#0f172a";
+    const ltpFg = D ? "#0f172a" : "#ffffff";
+
+    const hdrH = 38;
+    const xH = 19;
+    const axW = 62;
+    const lblGutter = HC.showPrices ? 88 : 28;
+    const leftPad = 6;
+    const svgH = Math.round(Math.max(330, Math.min(430, pw * 0.56)));
+    const priceH = svgH - hdrH - xH;
+    const plotTotalW = pw - axW - leftPad - 2;
+    const barPlotW = Math.max(120, plotTotalW - lblGutter);
+    const bars = c.bars;
+    const n = bars.length;
+    const step = barPlotW / n;
+    const cw = Math.max(2, Math.min(7.5, step * 0.68));
+    const cx = function(i) {{ return leftPad + (i + 0.5) * step; }};
+
+    // Active Camarilla lines from Visible chart.txt
+    const lv = c.lv || {{}};
+    const pivotDefs = [];
+    const pushLv = function(key, lbl, col, show) {{
+      if (!show) return;
+      const v = lv[key];
+      if (v === null || v === undefined || !isFinite(v)) return;
+      pivotDefs.push({{ k: key, lbl: lbl, y: v, col: col, dash: "1.3 2.1", lw: 1.15 }});
+    }};
+    pushLv("H6", "H6", resCol, HC.showH56);
+    pushLv("H5", "H5", resCol, HC.showH56);
+    pushLv("H4", "H4", resCol, true);
+    pushLv("H3", "H3", resCol, true);
+    pushLv("H2", "H2", resCol, HC.showH12);
+    pushLv("H1", "H1", resCol, HC.showH12);
+    pushLv("L1", "L1", supCol, HC.showH12);
+    pushLv("L2", "L2", supCol, HC.showH12);
+    pushLv("L3", "L3", supCol, true);
+    pushLv("L4", "L4", supCol, true);
+    pushLv("L5", "L5", supCol, HC.showH56);
+    pushLv("L6", "L6", supCol, HC.showH56);
+
+    const midDefs = [];
+    const mids = c.mids || {{}};
+    const pushMid = function(mk, col, show) {{
+      if (!show) return;
+      const v = mids[mk];
+      if (v === null || v === undefined || !isFinite(v)) return;
+      midDefs.push({{ y: v, col: col }});
+    }};
+    pushMid("s4s5", midCol, HC.showL45Mid || HC.showAllMids);
+    pushMid("r4r5", D ? "rgba(248,113,113,0.65)" : "rgba(242,54,69,0.58)", HC.showAllMids);
+    pushMid("r3r4", D ? "rgba(248,113,113,0.55)" : "rgba(242,54,69,0.48)", HC.showAllMids);
+    pushMid("s3s4", midCol, HC.showAllMids);
+    pushMid("r5r6", D ? "rgba(248,113,113,0.55)" : "rgba(242,54,69,0.48)", HC.showAllMids);
+    pushMid("s5s6", midCol, HC.showAllMids);
+    pushMid("r2r3", D ? "rgba(248,113,113,0.45)" : "rgba(242,54,69,0.38)", HC.showAllMids && HC.showH12);
+    pushMid("s2s3", midCol, HC.showAllMids && HC.showH12);
+
+    const cprDefs = [];
+    if (HC.showCpr && c.cpr) {{
+      if (isFinite(c.cpr.TC)) cprDefs.push({{ lbl: "TC", y: c.cpr.TC, col: cprCol }});
+      if (isFinite(c.cpr.P)) cprDefs.push({{ lbl: "P", y: c.cpr.P, col: cprCol }});
+      if (isFinite(c.cpr.BC)) cprDefs.push({{ lbl: "BC", y: c.cpr.BC, col: cprCol }});
+    }}
+
+    // Smart TradingView-style price scale: keep candles prominent, include nearby pivots
+    let bHigh = -Infinity, bLow = Infinity;
+    for (let i = 0; i < n; i++) {{
+      if (bars[i][3] > bHigh) bHigh = bars[i][3];
+      if (bars[i][4] < bLow) bLow = bars[i][4];
+    }}
+    let pMax = bHigh, pMin = bLow;
+    if (HC.showHlLines && c.prevC !== null && isFinite(c.prevC)) {{
+      if (c.prevC > pMax) pMax = c.prevC;
+      if (c.prevC < pMin) pMin = c.prevC;
+    }}
+    if (c.ltp !== null && isFinite(c.ltp)) {{
+      if (c.ltp > pMax) pMax = c.ltp;
+      if (c.ltp < pMin) pMin = c.ltp;
+    }}
+    const baseSpan = Math.max(pMax - pMin, Math.abs(pMax || 1) * 0.02, 0.5);
+    const keepLo = pMin - baseSpan * 0.55;
+    const keepHi = pMax + baseSpan * 0.55;
+    for (let i = 0; i < pivotDefs.length; i++) {{
+      const py = pivotDefs[i].y;
+      if (py >= keepLo && py <= keepHi) {{
+        if (py > pMax) pMax = py;
+        if (py < pMin) pMin = py;
+      }}
+    }}
+    for (let i = 0; i < cprDefs.length; i++) {{
+      const cy = cprDefs[i].y;
+      if (cy >= keepLo && cy <= keepHi) {{
+        if (cy > pMax) pMax = cy;
+        if (cy < pMin) pMin = cy;
+      }}
+    }}
+    if (!isFinite(pMin) || !isFinite(pMax) || pMax <= pMin) {{
+      const base = bars[n - 1][5] || 1;
+      pMin = base * 0.98; pMax = base * 1.02;
+    }}
+    const pPad = (pMax - pMin) * 0.065;
+    pMin -= pPad; pMax += pPad;
+    const pyTop = hdrH + 5;
+    const pyBot = hdrH + priceH - 5;
+    const yP = function(v) {{ return pyTop + (pMax - v) / (pMax - pMin) * (pyBot - pyTop); }};
+
+    const parts = [];
+    parts.push('<svg xmlns="http://www.w3.org/2000/svg" width="' + pw + '" height="' + svgH + '" viewBox="0 0 ' + pw + ' ' + svgH + '" style="display:block;font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;">');
+    parts.push('<rect x="0" y="0" width="' + pw + '" height="' + svgH + '" fill="' + bg + '"/>');
+
+    // Header line (matches TradingView sample screenshots)
+    const last = bars[n - 1];
+    const refC = (c.prevC !== null && isFinite(c.prevC) && c.prevC > 0) ? c.prevC : bars[0][5];
+    const curPx = (c.ltp !== null && isFinite(c.ltp)) ? c.ltp : last[5];
+    const chg = curPx - refC;
+    const chgPct = refC ? (chg / refC) * 100 : 0;
+    const chgCol = chg >= 0 ? supCol : resCol;
+    const chgTxt = (chg >= 0 ? "+" : "") + chg.toFixed(2) + " (" + (chgPct >= 0 ? "+" : "") + chgPct.toFixed(2) + "%)";
+    parts.push('<text x="8" y="15" font-size="10.5" font-weight="700" fill="' + txtMain + '">' + escXml(info.name) + ' · ' + escXml(c.tf) + ' · NSE ' +
+      '<tspan font-weight="500" font-size="9.3" fill="' + txtMut + '"> O' + fmtAxisPx(last[2]) + ' H' + fmtAxisPx(last[3]) + ' L' + fmtAxisPx(last[4]) + ' C' + fmtAxisPx(last[5]) + ' </tspan>' +
+      '<tspan font-weight="700" font-size="9.3" fill="' + chgCol + '">' + escXml(chgTxt) + '</tspan></text>');
+    parts.push('<text x="8" y="29" font-size="9.3" font-weight="600" fill="' + txtMut + '">Camarilla Pivots (' + escXml(c.cam) + ')</text>');
+    parts.push('<line x1="0" y1="' + hdrH + '" x2="' + pw + '" y2="' + hdrH + '" stroke="' + grid + '" stroke-width="1"/>');
+
+    // Compute right-axis pills first so overlapping grid tick labels are skipped cleanly
+    const axisX = leftPad + plotTotalW;
+    const xBase = svgH - xH;
+    const yLtp = yP(curPx);
+    const pills = [];
+    if (HC.showHlLines) {{
+      pills.push({{ y: yP(bHigh), bg: hlBg, fg: hlFg, txt: fmtAxisPx(bHigh), tag: "High", prio: 1 }});
+      pills.push({{ y: yP(bLow), bg: hlBg, fg: hlFg, txt: fmtAxisPx(bLow), tag: "Low", prio: 1 }});
+      if (c.prevC !== null && isFinite(c.prevC)) {{
+        pills.push({{ y: yP(c.prevC), bg: pcBg, fg: "#ffffff", txt: fmtAxisPx(c.prevC), tag: "", prio: 2 }});
+      }}
+    }}
+    pills.push({{ y: yLtp, bg: ltpBg, fg: ltpFg, txt: fmtAxisPx(curPx), tag: "", prio: 3 }});
+    const placedPills = placeNoOverlap(pills, pyTop + 6, pyBot - 6, 14);
+
+    // Faint horizontal gridlines & non-overlapping axis ticks
+    const nTicks = 6;
+    for (let k = 0; k <= nTicks; k++) {{
+      const v = pMin + (pMax - pMin) * (k / nTicks);
+      const yy = yP(v);
+      if (yy < pyTop + 3 || yy > pyBot - 3) continue;
+      parts.push('<line x1="' + leftPad + '" y1="' + yy.toFixed(1) + '" x2="' + axisX + '" y2="' + yy.toFixed(1) + '" stroke="' + grid + '" stroke-width="1"/>');
+      let hitsPill = false;
+      for (let m = 0; m < placedPills.length; m++) {{
+        if (Math.abs(yy - placedPills[m].adjY) < 12) {{ hitsPill = true; break; }}
+      }}
+      if (!hitsPill) {{
+        parts.push('<text x="' + (axisX + 5) + '" y="' + (yy + 3).toFixed(1) + '" font-size="8.8" fill="' + txtMut + '">' + fmtAxisPx(v) + '</text>');
+      }}
+    }}
+    parts.push('<line x1="' + axisX + '" y1="' + hdrH + '" x2="' + axisX + '" y2="' + (svgH - xH) + '" stroke="' + divCol + '" stroke-width="0.9"/>');
+
+    // Vertical dotted day separators & X-axis labels
+    let lastTickX = -999;
+    for (let i = 0; i < n; i++) {{
+      const x = cx(i);
+      if (bars[i][0]) {{
+        parts.push('<line x1="' + x.toFixed(1) + '" y1="' + hdrH + '" x2="' + x.toFixed(1) + '" y2="' + xBase + '" stroke="' + dayCol + '" stroke-width="1" stroke-dasharray="1.4 2.4"/>');
+        parts.push('<text x="' + x.toFixed(1) + '" y="' + (xBase + 13) + '" font-size="8.8" font-weight="800" text-anchor="middle" fill="' + txtMain + '">' + escXml(bars[i][0]) + '</text>');
+        lastTickX = x;
+      }} else if (x - lastTickX >= 68 && bars[i][1] && bars[i][1].indexOf("12:") === 0) {{
+        parts.push('<text x="' + x.toFixed(1) + '" y="' + (xBase + 13) + '" font-size="8.5" text-anchor="middle" fill="' + txtMut + '">12:00</text>');
+        lastTickX = x;
+      }}
+    }}
+
+    // Pivot span (starts at current Camarilla period boundary, extends across to label gutter)
+    const pStartIdx = Math.max(0, Math.min(n - 1, c.pivIdx || 0));
+    const pivX1 = cx(pStartIdx) - cw * 0.6;
+    const pivX2 = leftPad + barPlotW + 10;
+
+    // Optional shaded Camarilla Zones from Visible chart.txt
+    if (HC.showZones) {{
+      const drawZ = function(kHi, kLo, fillCol) {{
+        const vh = lv[kHi], vl = lv[kLo];
+        if (!isFinite(vh) || !isFinite(vl)) return;
+        const y1 = Math.max(pyTop, yP(Math.max(vh, vl)));
+        const y2 = Math.min(pyBot, yP(Math.min(vh, vl)));
+        if (y2 <= y1) return;
+        parts.push('<rect x="' + pivX1.toFixed(1) + '" y="' + y1.toFixed(1) + '" width="' + (pivX2 - pivX1).toFixed(1) + '" height="' + (y2 - y1).toFixed(1) + '" fill="' + fillCol + '"/>');
+      }};
+      drawZ("H4", "H3", "rgba(242,54,69,0.12)");
+      drawZ("L3", "L4", "rgba(49,233,129,0.14)");
+      drawZ("H6", "H4", "rgba(156,39,176,0.09)");
+      drawZ("L4", "L6", "rgba(156,39,176,0.09)");
+    }}
+
+    // High / Low / Prev Close reference dotted lines
+    if (HC.showHlLines) {{
+      const yHi = yP(bHigh), yLo = yP(bLow);
+      parts.push('<line x1="' + leftPad + '" y1="' + yHi.toFixed(1) + '" x2="' + axisX + '" y2="' + yHi.toFixed(1) + '" stroke="' + divCol + '" stroke-width="0.9" stroke-dasharray="1.5 2.5"/>');
+      parts.push('<line x1="' + leftPad + '" y1="' + yLo.toFixed(1) + '" x2="' + axisX + '" y2="' + yLo.toFixed(1) + '" stroke="' + divCol + '" stroke-width="0.9" stroke-dasharray="1.5 2.5"/>');
+      if (c.prevC !== null && isFinite(c.prevC)) {{
+        const yPc = yP(c.prevC);
+        parts.push('<line x1="' + leftPad + '" y1="' + yPc.toFixed(1) + '" x2="' + axisX + '" y2="' + yPc.toFixed(1) + '" stroke="' + pcBg + '" stroke-width="0.9" stroke-dasharray="1.2 2.4" opacity="0.7"/>');
+      }}
+    }}
+
+    // Candles (hollow white bull / filled dark grey bear, matching sample screenshots)
+    for (let i = 0; i < n; i++) {{
+      const b = bars[i];
+      const o = b[2], h = b[3], l = b[4], cl = b[5];
+      const x = cx(i);
+      const isBull = cl >= o;
+      const wickCol = isBull ? bullEdge : bearFill;
+      parts.push('<line x1="' + x.toFixed(1) + '" y1="' + yP(h).toFixed(1) + '" x2="' + x.toFixed(1) + '" y2="' + yP(l).toFixed(1) + '" stroke="' + wickCol + '" stroke-width="1"/>');
+      const yt = yP(Math.max(o, cl));
+      const yb = yP(Math.min(o, cl));
+      const bh = Math.max(1.2, yb - yt);
+      if (isBull) {{
+        parts.push('<rect x="' + (x - cw / 2).toFixed(1) + '" y="' + yt.toFixed(1) + '" width="' + cw.toFixed(1) + '" height="' + bh.toFixed(1) + '" fill="' + bullFill + '" stroke="' + bullEdge + '" stroke-width="0.9"/>');
+      }} else {{
+        parts.push('<rect x="' + (x - cw / 2).toFixed(1) + '" y="' + yt.toFixed(1) + '" width="' + cw.toFixed(1) + '" height="' + bh.toFixed(1) + '" fill="' + bearFill + '" stroke="' + bearFill + '" stroke-width="0.5"/>');
+      }}
+    }}
+
+    // Unlabeled midlines (e.g., L4-L5 Mid in all sample screenshots)
+    for (let i = 0; i < midDefs.length; i++) {{
+      const yy = yP(midDefs[i].y);
+      if (yy < pyTop + 2 || yy > pyBot - 2) continue;
+      parts.push('<line x1="' + pivX1.toFixed(1) + '" y1="' + yy.toFixed(1) + '" x2="' + pivX2.toFixed(1) + '" y2="' + yy.toFixed(1) + '" stroke="' + midDefs[i].col + '" stroke-width="0.9" stroke-dasharray="1.1 2.0"/>');
+    }}
+
+    // CPR lines (optional)
+    for (let i = 0; i < cprDefs.length; i++) {{
+      const yy = yP(cprDefs[i].y);
+      if (yy < pyTop + 2 || yy > pyBot - 2) continue;
+      parts.push('<line x1="' + pivX1.toFixed(1) + '" y1="' + yy.toFixed(1) + '" x2="' + pivX2.toFixed(1) + '" y2="' + yy.toFixed(1) + '" stroke="' + cprDefs[i].col + '" stroke-width="1" stroke-dasharray="3 2.5"/>');
+    }}
+
+    // Camarilla Pivot dotted horizontal lines + right-aligned labels (clipped to chart bounds)
+    const lblItems = [];
+    for (let i = 0; i < pivotDefs.length; i++) {{
+      const p = pivotDefs[i];
+      const yy = yP(p.y);
+      if (yy < pyTop + 2 || yy > pyBot - 2) continue;
+      parts.push('<line x1="' + pivX1.toFixed(1) + '" y1="' + yy.toFixed(1) + '" x2="' + pivX2.toFixed(1) + '" y2="' + yy.toFixed(1) + '" stroke="' + p.col + '" stroke-width="' + p.lw + '" stroke-dasharray="' + p.dash + '"/>');
+      const txt = HC.showPrices ? (p.lbl + " (" + fmtPx(p.y) + ")") : p.lbl;
+      lblItems.push({{ y: yy, txt: txt, col: p.col }});
+    }}
+    for (let i = 0; i < cprDefs.length; i++) {{
+      const cp = cprDefs[i];
+      const yy = yP(cp.y);
+      if (yy < pyTop + 2 || yy > pyBot - 2) continue;
+      const txt = HC.showPrices ? (cp.lbl + " (" + fmtPx(cp.y) + ")") : cp.lbl;
+      lblItems.push({{ y: yy, txt: txt, col: cp.col }});
+    }}
+    const placedLbls = placeNoOverlap(lblItems, pyTop + 4, pyBot - 2, 10.5);
+    for (let i = 0; i < placedLbls.length; i++) {{
+      const it = placedLbls[i];
+      parts.push('<text x="' + (pivX2 + 5).toFixed(1) + '" y="' + (it.adjY + 3).toFixed(1) + '" font-size="8.7" font-weight="600" fill="' + it.col + '">' + escXml(it.txt) + '</text>');
+    }}
+
+    // Current LTP dotted line
+    parts.push('<line x1="' + leftPad + '" y1="' + yLtp.toFixed(1) + '" x2="' + axisX + '" y2="' + yLtp.toFixed(1) + '" stroke="' + ltpBg + '" stroke-width="0.9" stroke-dasharray="1.4 2.2" opacity="0.65"/>');
+
+    // Right-axis pills: High, Low, Prev Close (grey), LTP (solid black)
+    for (let i = 0; i < placedPills.length; i++) {{
+      const pl = placedPills[i];
+      if (pl.tag) {{
+        parts.push('<rect x="' + (axisX - 27) + '" y="' + (pl.adjY - 6.5).toFixed(1) + '" width="25" height="13" rx="2" fill="' + pl.bg + '"/>');
+        parts.push('<text x="' + (axisX - 14.5) + '" y="' + (pl.adjY + 3).toFixed(1) + '" font-size="7.6" font-weight="700" text-anchor="middle" fill="' + pl.fg + '">' + escXml(pl.tag) + '</text>');
+      }}
+      parts.push('<rect x="' + (axisX + 1) + '" y="' + (pl.adjY - 6.5).toFixed(1) + '" width="' + (axW - 3) + '" height="13" rx="2.5" fill="' + pl.bg + '"/>');
+      parts.push('<text x="' + (axisX + axW / 2) + '" y="' + (pl.adjY + 3).toFixed(1) + '" font-size="8.4" font-weight="700" text-anchor="middle" fill="' + pl.fg + '">' + escXml(pl.txt) + '</text>');
+    }}
+
+    parts.push('<line x1="0" y1="' + xBase + '" x2="' + pw + '" y2="' + xBase + '" stroke="' + divCol + '" stroke-width="0.9"/>');
+    parts.push('</svg>');
+    return parts.join("");
+  }}
+  function renderHoverCard(rid, x, y) {{
+    const info = INFO[rid];
+    const ch = CHARTS[rid];
+    if (!info || !popup) return;
+    if (HC.chartMode && ch && ch.bars && ch.bars.length >= 2) {{
+      const availW = (usePortal ? (hostWin.innerWidth || window.innerWidth) : window.innerWidth) - 24;
+      const pw = Math.max(380, Math.min(HC.width, availW));
+      const cacheKey = rid + ":" + pw;
+      let html = svgCache[cacheKey];
+      if (!html) {{
+        html = renderCamChart(ch, info, pw);
+        svgCache[cacheKey] = html;
+      }}
+      popup.innerHTML = html;
+      popup.style.display = "block";
+      movePopup(x, y);
+      return;
+    }}
+    const pctCol = info.pctUp ? "#16a34a" : "#dc2626";
+    const note = HC.chartMode ? '<div style="padding:5px 11px 7px;font-size:10px;opacity:0.65;border-top:1px dashed {t['border']};">Load intraday candles to view Camarilla candlestick chart.</div>' : '';
+    popup.innerHTML =
+      '<div style="padding:8px 11px 6px;border-bottom:1px solid {t['border']};background:{hdr_bg};">' +
+        '<div style="font-weight:800;font-size:12.5px;">' + escXml(info.name) + '</div>' +
+        '<div style="font-size:11px;opacity:0.85;margin-top:2px;font-variant-numeric:tabular-nums;">' + escXml(info.ltp) + ' · <span style="color:' + pctCol + ';font-weight:700;">' + escXml(info.pct) + '</span></div>' +
+      '</div>' +
+      '<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:4px 10px;padding:8px 11px;font-size:11.5px;min-width:245px;">' +
+        '<div style="display:flex;justify-content:space-between;gap:6px;"><span style="opacity:0.65;font-weight:600;">Travel</span><span style="font-weight:700;">' + escXml(info.travel) + '</span></div>' +
+        '<div style="display:flex;justify-content:space-between;gap:6px;"><span style="opacity:0.65;font-weight:600;">BO</span><span style="font-weight:700;">' + escXml(info.bo) + '</span></div>' +
+        '<div style="display:flex;justify-content:space-between;gap:6px;"><span style="opacity:0.65;font-weight:600;">X ' + escXml(HC.c1Lbl) + '</span><span style="font-weight:700;">' + escXml(info.c1) + '</span></div>' +
+        '<div style="display:flex;justify-content:space-between;gap:6px;"><span style="opacity:0.65;font-weight:600;">X ' + escXml(HC.c2Lbl) + '</span><span style="font-weight:700;">' + escXml(info.c2) + '</span></div>' +
+        '<div style="display:flex;justify-content:space-between;gap:6px;"><span style="opacity:0.65;font-weight:600;">Inside</span><span style="font-weight:700;">' + escXml(info.inside) + '</span></div>' +
+        '<div style="display:flex;justify-content:space-between;gap:6px;"><span style="opacity:0.65;font-weight:600;">% Diff</span><span style="font-weight:700;">' + escXml(info.pdiff) + '</span></div>' +
+        '<div style="display:flex;justify-content:space-between;gap:6px;"><span style="color:#f23645;font-weight:700;">H4</span><span style="font-weight:700;">' + escXml(info.h4) + '</span></div>' +
+        '<div style="display:flex;justify-content:space-between;gap:6px;"><span style="color:#f23645;font-weight:700;">H3</span><span style="font-weight:700;">' + escXml(info.h3) + '</span></div>' +
+        '<div style="display:flex;justify-content:space-between;gap:6px;"><span style="color:#16a34a;font-weight:700;">L3</span><span style="font-weight:700;">' + escXml(info.l3) + '</span></div>' +
+        '<div style="display:flex;justify-content:space-between;gap:6px;"><span style="color:#16a34a;font-weight:700;">L4</span><span style="font-weight:700;">' + escXml(info.l4) + '</span></div>' +
+      '</div>' + note;
+    popup.style.display = "block";
+    movePopup(x, y);
   }}
   function showToast(msg) {{
     toast.textContent = msg;
@@ -1399,12 +2173,44 @@ def _render_styled_table(title: str, df_raw: pd.DataFrame, sf: Dict[str, Any], k
     ctxMenu.style.top = Math.round(top) + "px";
   }}
   const wrapEl = document.querySelector(".wrap");
-  if (wrapEl) wrapEl.addEventListener("scroll", hideCtxMenu, {{ passive: true }});
+  if (wrapEl) wrapEl.addEventListener("scroll", function() {{ hideCtxMenu(); hidePopup(); }}, {{ passive: true }});
+  tbody.addEventListener("mouseover", function(e) {{
+    if (isDragging) return;
+    const td = e.target.closest("td.td-sym");
+    if (!td) return;
+    const rid = td.getAttribute("data-rid");
+    if (!rid) return;
+    if (rid !== activeRid) {{
+      activeRid = rid;
+      renderHoverCard(rid, e.clientX, e.clientY);
+    }}
+  }});
+  tbody.addEventListener("mousemove", function(e) {{
+    if (isDragging || !activeRid) return;
+    const td = e.target.closest("td.td-sym");
+    if (!td || td.getAttribute("data-rid") !== activeRid) {{ hidePopup(); return; }}
+    lastMx = e.clientX;
+    lastMy = e.clientY;
+    if (!rafMoveId) {{
+      rafMoveId = requestAnimationFrame(function() {{
+        rafMoveId = 0;
+        if (activeRid) movePopup(lastMx, lastMy);
+      }});
+    }}
+  }});
+  window.addEventListener("pagehide", hidePopup);
+  window.addEventListener("blur", hidePopup);
+  tbody.addEventListener("mouseout", function(e) {{
+    const td = e.target.closest("td.td-sym");
+    if (!td) return;
+    if (!td.contains(e.relatedTarget)) hidePopup();
+  }});
   tbody.addEventListener("contextmenu", function(e) {{
     const td = e.target.closest("td.td-tv");
     if (!td) return;
     const tvSym = td.getAttribute("data-tv") || td.textContent;
     if (!tvSym || tvSym.trim() === "—" || tvSym.trim() === "N/A") return;
+    hidePopup();
     e.preventDefault();
     e.stopPropagation();
     openTvCtxMenu(tvSym, e.clientX, e.clientY);
@@ -1506,6 +2312,7 @@ def _render_styled_table(title: str, df_raw: pd.DataFrame, sf: Dict[str, Any], k
   }}
   tbody.addEventListener("mousedown", function(e) {{
     if (e.button !== 0) return;
+    hidePopup();
     const td = e.target.closest("td"); if (!td) return;
     const pos = getCellPos(td); if (!pos) return;
     e.preventDefault(); window.focus();
@@ -1523,7 +2330,7 @@ def _render_styled_table(title: str, df_raw: pd.DataFrame, sf: Dict[str, Any], k
   document.addEventListener("keydown", function(e) {{
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "c") {{
       if (anchorPos && focusPos) {{ e.preventDefault(); copySelectedToClipboard(null); }}
-    }} else if (e.key === "Escape") {{ clearSelection(); hideCtxMenu(); }}
+    }} else if (e.key === "Escape") {{ clearSelection(); hideCtxMenu(); hidePopup(); }}
   }});
   document.addEventListener("copy", function(e) {{
     if (anchorPos && focusPos) copySelectedToClipboard(e);
@@ -1780,6 +2587,7 @@ def run_equity_index_scan(
                 )
             else:
                 row = {"Symbol": sym, "HasData": False}
+        row["_chart_key"] = sym
         if cache_label == "stocks":
             row["Tradingview Scrip"] = f"NSE:{sym},"
             row["Trade Point Scrip"] = f"{sym}-EQ"
@@ -1854,7 +2662,7 @@ def run_fo_camarilla_scan(
                 fetched_c = fetch_candles_batch(
                     insts, access_token, provider=api_provider,
                     scan_tf=sf["scan_tf"], bo_mode=sf["bo_period"], cam_mode=sf["cam_period"],
-                    max_workers=8,
+                    max_workers=12,
                 )
             if fetched_c:
                 fo_candle_map.update(fetched_c)
@@ -1906,6 +2714,7 @@ def run_fo_camarilla_scan(
                 pdiff_lvl1=sf["pdiff_lvl1"],
                 pdiff_lvl2=sf["pdiff_lvl2"],
             )
+        res["_chart_key"] = k
         res["OptionType"] = rec["OptionType"]
         res["StrikePrice"] = float(rec["StrikePrice"])
         res["Lot Size"] = int(rec.get("Lot Size", 0) or 0)
@@ -2475,7 +3284,7 @@ with tab_eq:
                             fetched_c = fetch_candles_batch(
                                 batch, access_token, provider=api_provider,
                                 scan_tf=cur_sf["scan_tf"], bo_mode=cur_sf["bo_period"], cam_mode=cur_sf["cam_period"],
-                                max_workers=8,
+                                max_workers=12,
                             )
                         merged_c = dict(loaded_spot_c)
                         merged_c.update(fetched_c)
@@ -2486,6 +3295,7 @@ with tab_eq:
                 _render_styled_table(
                     f"STOCKS: {scope_label}  |  TF: {cur_sf['scan_tf']}",
                     df_stocks, cur_sf, key_prefix="cam_stocks", include_fo_cols=False,
+                    candles_map=loaded_spot_c,
                 )
 
             if cur_sf["show_idx_tb"]:
@@ -2501,6 +3311,7 @@ with tab_eq:
                 _render_styled_table(
                     f"INDICES  |  TF: {cur_sf['scan_tf']}",
                     df_idx, cur_sf, key_prefix="cam_indices", include_fo_cols=False,
+                    candles_map=st.session_state.get("_candles_indices", {}),
                 )
 
         render_eq_tab()
@@ -2610,7 +3421,7 @@ with tab_fo:
                             cmap = fetch_candles_batch(
                                 insts, access_token, provider=api_provider,
                                 scan_tf=fo_sf["scan_tf"], bo_mode=fo_sf["bo_period"], cam_mode=fo_sf["cam_period"],
-                                max_workers=8,
+                                max_workers=12,
                             )
                         merged_c = dict(st.session_state.get("_fo_candles", {}))
                         merged_c.update(cmap)
@@ -2629,27 +3440,32 @@ with tab_fo:
                         show_chips=False,
                         count_label="Scanned Contracts",
                     )
+                    _fo_c_map = st.session_state.get("_fo_candles", {})
                     if layout_view == "↔️ Split":
                         c1, c2 = st.columns(2)
                         with c1:
                             _render_styled_table(
                                 "📈 Calls (CE)", df_res[df_res["OptionType"] == "CE"],
                                 fo_sf, key_prefix="cam_fo_ce", include_fo_cols=True,
+                                candles_map=_fo_c_map,
                             )
                         with c2:
                             _render_styled_table(
                                 "📉 Puts (PE)", df_res[df_res["OptionType"] == "PE"],
                                 fo_sf, key_prefix="cam_fo_pe", include_fo_cols=True,
+                                candles_map=_fo_c_map,
                             )
                     elif layout_view == "📈 CE Max":
                         _render_styled_table(
                             "📈 Calls (CE)", df_res[df_res["OptionType"] == "CE"],
                             fo_sf, key_prefix="cam_fo_ce", include_fo_cols=True,
+                            candles_map=_fo_c_map,
                         )
                     elif layout_view == "📉 PE Max":
                         _render_styled_table(
                             "📉 Puts (PE)", df_res[df_res["OptionType"] == "PE"],
                             fo_sf, key_prefix="cam_fo_pe", include_fo_cols=True,
+                            candles_map=_fo_c_map,
                         )
 
                 render_fo_tab()
