@@ -526,7 +526,6 @@ inject_theme_css(THEME_MODE)
 def render_header(
     provider: Optional[str] = None,
     is_live: bool = False,
-    data_mode: str = "",
     target_exp=None,
 ) -> None:
     now_str = get_ist_now().strftime("%H:%M:%S")
@@ -542,7 +541,6 @@ def render_header(
                 f'<span class="cf-pill cf-pill-cached">'
                 f'<span class="cf-dot cf-dot-cached"></span>{provider}: EOD / Offline</span>'
             )
-    mode_pill = f'<span class="cf-pill cf-pill-mode">{data_mode}</span>' if data_mode else ""
     exp_pill = ""
     if target_exp is not None:
         exp_date = pd.to_datetime(target_exp).date()
@@ -555,7 +553,7 @@ def render_header(
         )
     time_pill = f'<span class="cf-pill">🕒 {now_str} IST</span>'
 
-    badges_html = "".join(p for p in (mode_pill, feed_pill, exp_pill, time_pill) if p)
+    badges_html = "".join(p for p in (feed_pill, exp_pill, time_pill) if p)
     st.markdown(
         f'<div class="cf-topbar">'
         f'<div>'
@@ -917,20 +915,19 @@ def render_filter_sidebar(show_options_controls: bool = False) -> Dict[str, Any]
 
         if show_options_controls:
             st.caption("F&O Scrip Columns")
-            sc1, sc2, sc3 = st.columns(3)
-            chk_tv = sc1.checkbox(
+            chk_tv = st.checkbox(
                 "TV",
                 value=sf["chk_tv"],
                 help="Show TradingView-formatted option symbol column (e.g., SBIN261229C1110,).",
                 key="cfw_tv",
             )
-            chk_tp = sc2.checkbox(
+            chk_tp = st.checkbox(
                 "TP",
                 value=sf["chk_tp"],
                 help="Show Trade Point-formatted option symbol column.",
                 key="cfw_tp",
             )
-            chk_broker = sc3.checkbox(
+            chk_broker = st.checkbox(
                 "Broker",
                 value=sf["chk_broker"],
                 help="Show Broker-formatted option symbol column (e.g., SBIN DEC 1110 CE).",
@@ -1972,7 +1969,7 @@ else:
 
         st.markdown("---")
         st.header("Auto Refresh")
-        auto_refresh = st.checkbox("Enable Auto-Refresh", value=False)
+        auto_refresh = st.checkbox("Enable Auto-Refresh", value=True)
         refresh_interval = st.slider("Refresh Interval (sec)", min_value=15, max_value=180, value=60)
 
 
@@ -1997,11 +1994,9 @@ if not fo_json_df.empty and os.path.exists(FILES["FO_Bhavcopy"]):
         bo_mode=_hdr_sf["bo_period"],
     )
 
-mode_label = "Intraday Candles + LTP" if (use_candles and access_token) else "Bhavcopy / EOD"
 render_header(
     provider=api_provider,
     is_live=bool(access_token),
-    data_mode=mode_label,
     target_exp=header_target_exp,
 )
 
