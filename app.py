@@ -7,6 +7,8 @@ Camarilla Scanner v2.0 logic for Spot & Indices and Options.
 
 from __future__ import annotations
 
+import html as html_lib
+import json
 import os
 import re
 import time
@@ -1173,21 +1175,399 @@ def _render_styled_table(title: str, df_raw: pd.DataFrame, sf: Dict[str, Any], k
 
         return styles
 
-    fmt: Dict[str, str] = {"LTP": "{:.2f}", "% CHG": "{:+.2f}%", col_map["pdiff_col"]: "{:.2f}%"}
-    for lvl in ("H6", "H5", "H4", "H3", "L3", "L4", "L5", "L6"):
-        if lvl in disp.columns:
-            fmt[lvl] = "{:.2f}"
-    if "StrikePrice" in disp.columns:
-        fmt["StrikePrice"] = "{:.2f}"
-    if "Lot Size" in disp.columns:
-        fmt["Lot Size"] = "{:d}"
+    def _esc(val: Any) -> str:
+        return html_lib.escape("" if val is None else str(val))
 
-    height = min(900, max(260, 44 + len(disp) * 35))
-    st.dataframe(
-        disp.style.set_properties(**{"font-weight": "600", "text-align": "center"}).apply(_style_fn, axis=None).format(fmt),
-        width="stretch",
-        height=height,
-    )
+    t = THEME
+    is_dark = (THEME_MODE == "dark")
+    cols = list(disp.columns)
+    lvl_cols = {"H6", "H5", "H4", "H3", "L3", "L4", "L5", "L6"}
+    pdiff_col = col_map["pdiff_col"]
+    num_cols = {c for c in ({"StrikePrice", "Lot Size", "LTP", "% CHG", pdiff_col} | lvl_cols) if c in cols}
+    style_df = _style_fn(disp)
+    disp_records = disp.to_dict("records")
+    style_records = style_df.to_dict("records")
+    sr_indices = disp.index.tolist()
+
+    def _fmt_cell(col: str, val: Any) -> str:
+        if val is None or (isinstance(val, float) and np.isnan(val)):
+            return "N/A" if col in ("LTP", "% CHG", pdiff_col) else ""
+        if col in ("LTP", "StrikePrice") or col in lvl_cols:
+            return f"{float(val):.2f}"
+        if col == "% CHG":
+            return f"{float(val):+.2f}%"
+        if col == pdiff_col:
+            return f"{float(val):.2f}%"
+        if col == "Lot Size":
+            return f"{int(val)}"
+        return str(val)
+
+    def _sort_val(col: str, val: Any) -> Any:
+        if val is None or (isinstance(val, float) and np.isnan(val)):
+            return ""
+        if col in num_cols:
+            return float(val)
+        return str(val)
+
+    thead_cells = ['<th data-col="0" data-type="num">Sr.</th>']
+    for ci, col in enumerate(cols, start=1):
+        dtype = "num" if col in num_cols else "str"
+        align_cls = " col-sym" if col == "Symbol" else ""
+        thead_cells.append(f'<th data-col="{ci}" data-type="{dtype}" class="{align_cls}">{_esc(col)}</th>')
+
+    body_rows: List[str] = []
+    for sr_idx, row_vals, st_row in zip(sr_indices, disp_records, style_records):
+        tds = [f'<td class="td-sr" data-val="{sr_idx}">{sr_idx}</td>']
+        for col in cols:
+            raw_v = row_vals[col]
+            txt = _esc(_fmt_cell(col, raw_v))
+            st_css = st_row[col]
+            sv = _esc(_sort_val(col, raw_v))
+            style_attr = f' style="{st_css}"' if st_css else ""
+            if col == "Symbol":
+                tds.append(f'<td class="td-sym" data-val="{sv}"{style_attr}>{txt}</td>')
+            elif col == "Tradingview Scrip":
+                tv_clean = str(raw_v or "").strip().rstrip(",").strip()
+                tv_attr = f' data-tv="{_esc(tv_clean)}"' if tv_clean else ""
+                tds.append(
+                    f'<td class="td-tv" data-val="{sv}"{tv_attr} '
+                    f'title="Right-click for TradingView options"{style_attr}>{txt}</td>'
+                )
+            elif col in num_cols:
+                tds.append(f'<td class="td-num" data-val="{sv}"{style_attr}>{txt}</td>')
+            else:
+                tds.append(f'<td data-val="{sv}"{style_attr}>{txt}</td>')
+        body_rows.append("<tr>" + "".join(tds) + "</tr>")
+
+    hdr_bg = "#1e293b" if is_dark else "#f8fafc"
+    menu_bg = "#0f172a" if is_dark else "#ffffff"
+    row_hover = "rgba(148,163,184,0.12)" if is_dark else "rgba(15,23,42,0.04)"
+    sel_bg = "rgba(56, 189, 248, 0.24)" if is_dark else "rgba(37, 99, 235, 0.16)"
+    anchor_col = "#38bdf8" if is_dark else "#2563eb"
+    toast_bg = "#0ea5e9" if is_dark else "#1d4ed8"
+    tbl_max_h = min(760, max(240, 44 + len(disp) * 33))
+    iframe_h = min(800, max(285, 52 + len(disp) * 33))
+    scan_tf_js = json.dumps(str(sf.get("scan_tf", "15")))
+
+    html_doc = f"""<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<style>
+  * {{ box-sizing: border-box; }}
+  html, body {{
+    margin: 0; padding: 0;
+    background: transparent;
+    color: {t['text']};
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-size: 13px;
+  }}
+  .wrap {{
+    width: 100%;
+    max-height: {tbl_max_h}px;
+    overflow: auto;
+    border: 1px solid {t['border']};
+    border-radius: 10px;
+    background: {t['surface']};
+  }}
+  table.cf {{ width: 100%; border-collapse: collapse; table-layout: auto; }}
+  table.cf thead th {{
+    position: sticky; top: 0; z-index: 5;
+    background: {hdr_bg}; color: {t['text']};
+    font-weight: 700; font-size: 12px;
+    padding: 8px 10px;
+    border-bottom: 1px solid {t['border']};
+    border-right: 1px solid {t['border']};
+    text-align: center; white-space: nowrap;
+    cursor: pointer; user-select: none;
+  }}
+  table.cf thead th.col-sym {{ text-align: left; }}
+  table.cf thead th:last-child, table.cf tbody td:last-child {{ border-right: none; }}
+  table.cf tbody td {{
+    padding: 5px 8px;
+    border-bottom: 1px solid {t['border']};
+    border-right: 1px solid {t['border']};
+    text-align: center; font-weight: 600; font-size: 12.5px;
+    white-space: nowrap; height: 31px;
+    cursor: default; user-select: none; -webkit-user-select: none;
+  }}
+  table.cf tbody tr:last-child td {{ border-bottom: none; }}
+  table.cf tbody tr:hover td {{ box-shadow: inset 0 0 0 9999px {row_hover}; }}
+  table.cf tbody td.cell-sel {{ box-shadow: inset 0 0 0 9999px {sel_bg} !important; }}
+  table.cf tbody td.cell-anchor {{ outline: 2px solid {anchor_col}; outline-offset: -2px; }}
+  table.cf tbody td.td-sr {{ opacity: 0.6; font-size: 11.5px; width: 36px; font-variant-numeric: tabular-nums; }}
+  table.cf tbody td.td-num {{ text-align: right; font-variant-numeric: tabular-nums; }}
+  table.cf tbody td.td-sym {{ text-align: left; }}
+  table.cf tbody td.td-tv {{ cursor: context-menu; }}
+  th.sort-asc::after {{ content: " ▲"; font-size: 10px; opacity: 0.7; }}
+  th.sort-desc::after {{ content: " ▼"; font-size: 10px; opacity: 0.7; }}
+  #copy-toast {{
+    position: fixed; bottom: 12px; right: 14px; z-index: 10000; display: none;
+    background: {toast_bg}; color: #fff; font-size: 11.5px; font-weight: 700;
+    padding: 5px 10px; border-radius: 6px; box-shadow: 0 6px 18px rgba(0,0,0,0.22);
+    pointer-events: none;
+  }}
+  #tv-ctx-menu {{
+    position: fixed;
+    display: none;
+    z-index: 10050;
+    min-width: 196px;
+    background: {menu_bg};
+    color: {t['text']};
+    border: 1px solid {t['border']};
+    border-radius: 8px;
+    box-shadow: {"0 14px 36px rgba(0,0,0,0.55)" if is_dark else "0 12px 32px rgba(15,23,42,0.18)"};
+    padding: 5px;
+    font-size: 12px;
+  }}
+  #tv-ctx-menu .ctx-hdr {{
+    padding: 4px 8px 6px;
+    margin-bottom: 3px;
+    border-bottom: 1px solid {t['border']};
+    font-weight: 800;
+    font-size: 11px;
+    opacity: 0.8;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }}
+  #tv-ctx-menu a, #tv-ctx-menu button {{
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    width: 100%;
+    padding: 6px 8px;
+    border: none;
+    border-radius: 5px;
+    background: transparent;
+    color: {t['text']};
+    text-decoration: none;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+  }}
+  #tv-ctx-menu a:hover, #tv-ctx-menu button:hover {{
+    background: {"rgba(56,189,248,0.18)" if is_dark else "rgba(37,99,235,0.10)"};
+  }}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <table class="cf" id="cftbl">
+    <thead><tr>{"".join(thead_cells)}</tr></thead>
+    <tbody>{"".join(body_rows)}</tbody>
+  </table>
+</div>
+<div id="tv-ctx-menu"></div>
+<div id="copy-toast"></div>
+<script>
+(function() {{
+  const tbl = document.getElementById("cftbl");
+  const tbody = tbl.querySelector("tbody");
+  const toast = document.getElementById("copy-toast");
+  const ctxMenu = document.getElementById("tv-ctx-menu");
+  const SCAN_TF = {scan_tf_js};
+  let toastTimer = null;
+  let anchorPos = null, focusPos = null, isDragging = false;
+
+  function escXml(s) {{
+    return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }}
+  function showToast(msg) {{
+    toast.textContent = msg;
+    toast.style.display = "block";
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function() {{ toast.style.display = "none"; }}, 1200);
+  }}
+  function hideCtxMenu() {{
+    if (ctxMenu) ctxMenu.style.display = "none";
+  }}
+  function openTvCtxMenu(tvRaw, x, y) {{
+    const sym = String(tvRaw || "").trim().replace(/,+$/, "").trim();
+    if (!sym || !ctxMenu) return;
+    const chartUrl = "https://in.tradingview.com/chart/?symbol=" + encodeURIComponent(sym) + "&interval=" + encodeURIComponent(SCAN_TF);
+    ctxMenu.innerHTML =
+      '<div class="ctx-hdr">' + escXml(sym) + '</div>' +
+      '<a href="' + chartUrl + '" target="_blank" rel="noopener noreferrer" data-ctx-close="1">📈 Open Chart (' + escXml(SCAN_TF) + ')</a>' +
+      '<button type="button" data-ctx-copy="' + escXml(sym) + '">📋 Copy Ticker</button>';
+    ctxMenu.style.display = "block";
+    const mw = ctxMenu.offsetWidth || 205;
+    const mh = ctxMenu.offsetHeight || 115;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    let left = x + 4;
+    let top = y + 4;
+    if (left + mw > vw - 6) left = Math.max(6, x - mw - 4);
+    if (top + mh > vh - 6) top = Math.max(6, y - mh - 4);
+    ctxMenu.style.left = Math.round(left) + "px";
+    ctxMenu.style.top = Math.round(top) + "px";
+  }}
+  const wrapEl = document.querySelector(".wrap");
+  if (wrapEl) wrapEl.addEventListener("scroll", hideCtxMenu, {{ passive: true }});
+  tbody.addEventListener("contextmenu", function(e) {{
+    const td = e.target.closest("td.td-tv");
+    if (!td) return;
+    const tvSym = td.getAttribute("data-tv") || td.textContent;
+    if (!tvSym || tvSym.trim() === "—" || tvSym.trim() === "N/A") return;
+    e.preventDefault();
+    e.stopPropagation();
+    openTvCtxMenu(tvSym, e.clientX, e.clientY);
+  }});
+  if (ctxMenu) {{
+    ctxMenu.addEventListener("click", function(e) {{
+      const copyBtn = e.target.closest("[data-ctx-copy]");
+      if (copyBtn) {{
+        const txt = copyBtn.getAttribute("data-ctx-copy") || "";
+        const ta = document.createElement("textarea");
+        ta.value = txt;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        try {{ document.execCommand("copy"); showToast("Copied " + txt); }} catch (_) {{}}
+        document.body.removeChild(ta);
+        hideCtxMenu();
+        return;
+      }}
+      if (e.target.closest("[data-ctx-close]")) {{
+        setTimeout(hideCtxMenu, 30);
+      }}
+    }});
+  }}
+  document.addEventListener("mousedown", function(e) {{
+    if (ctxMenu && !ctxMenu.contains(e.target)) hideCtxMenu();
+  }});
+
+  function getCellPos(td) {{
+    if (!td || !td.parentElement) return null;
+    const rows = Array.from(tbody.querySelectorAll("tr"));
+    const r = rows.indexOf(td.parentElement), c = td.cellIndex;
+    return (r < 0 || c < 0) ? null : {{ r: r, c: c }};
+  }}
+  function clearSelection() {{
+    tbody.querySelectorAll("td.cell-sel, td.cell-anchor").forEach(function(el) {{
+      el.classList.remove("cell-sel", "cell-anchor");
+    }});
+    anchorPos = null; focusPos = null;
+  }}
+  function applySelection() {{
+    tbody.querySelectorAll("td.cell-sel, td.cell-anchor").forEach(function(el) {{
+      el.classList.remove("cell-sel", "cell-anchor");
+    }});
+    if (!anchorPos || !focusPos) return;
+    const r1 = Math.min(anchorPos.r, focusPos.r), r2 = Math.max(anchorPos.r, focusPos.r);
+    const c1 = Math.min(anchorPos.c, focusPos.c), c2 = Math.max(anchorPos.c, focusPos.c);
+    const rows = tbody.querySelectorAll("tr");
+    for (let r = r1; r <= r2; r++) {{
+      const tr = rows[r]; if (!tr) continue;
+      for (let c = c1; c <= c2; c++) {{
+        const cell = tr.children[c]; if (!cell) continue;
+        cell.classList.add("cell-sel");
+        if (r === anchorPos.r && c === anchorPos.c) cell.classList.add("cell-anchor");
+      }}
+    }}
+  }}
+  function getSelectedText() {{
+    if (!anchorPos || !focusPos) return {{ text: "", count: 0 }};
+    const r1 = Math.min(anchorPos.r, focusPos.r), r2 = Math.max(anchorPos.r, focusPos.r);
+    const c1 = Math.min(anchorPos.c, focusPos.c), c2 = Math.max(anchorPos.c, focusPos.c);
+    const rows = tbody.querySelectorAll("tr");
+    const lines = []; let count = 0;
+    for (let r = r1; r <= r2; r++) {{
+      const tr = rows[r]; if (!tr) continue;
+      const vals = [];
+      for (let c = c1; c <= c2; c++) {{
+        const cell = tr.children[c]; if (!cell) continue;
+        vals.push(cell.textContent.trim()); count++;
+      }}
+      lines.push(vals.join("\\t"));
+    }}
+    return {{ text: lines.join("\\n"), count: count }};
+  }}
+  function copySelectedToClipboard(ev) {{
+    const res = getSelectedText();
+    if (!res.count) return;
+    if (ev && ev.clipboardData) {{
+      ev.preventDefault(); ev.clipboardData.setData("text/plain", res.text);
+      showToast("Copied " + res.count + (res.count === 1 ? " cell" : " cells"));
+      return;
+    }}
+    const ta = document.createElement("textarea");
+    ta.value = res.text; ta.style.position = "fixed"; ta.style.opacity = "0";
+    ta.style.top = "0"; ta.style.left = "0";
+    document.body.appendChild(ta); ta.focus(); ta.select();
+    let ok = false;
+    try {{ ok = document.execCommand("copy"); }} catch (_) {{ ok = false; }}
+    document.body.removeChild(ta);
+    if (!ok && navigator.clipboard && navigator.clipboard.writeText) {{
+      navigator.clipboard.writeText(res.text).then(function() {{
+        showToast("Copied " + res.count + (res.count === 1 ? " cell" : " cells"));
+      }}).catch(function() {{}});
+    }} else if (ok) {{
+      showToast("Copied " + res.count + (res.count === 1 ? " cell" : " cells"));
+    }}
+  }}
+  tbody.addEventListener("mousedown", function(e) {{
+    if (e.button !== 0) return;
+    const td = e.target.closest("td"); if (!td) return;
+    const pos = getCellPos(td); if (!pos) return;
+    e.preventDefault(); window.focus();
+    if (e.shiftKey && anchorPos) focusPos = pos;
+    else {{ anchorPos = pos; focusPos = pos; isDragging = true; }}
+    applySelection();
+  }});
+  tbody.addEventListener("mouseenter", function(e) {{
+    if (!isDragging || !anchorPos) return;
+    const td = e.target.closest("td"); if (!td) return;
+    const pos = getCellPos(td); if (!pos) return;
+    focusPos = pos; applySelection();
+  }}, true);
+  document.addEventListener("mouseup", function() {{ isDragging = false; }});
+  document.addEventListener("keydown", function(e) {{
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "c") {{
+      if (anchorPos && focusPos) {{ e.preventDefault(); copySelectedToClipboard(null); }}
+    }} else if (e.key === "Escape") {{ clearSelection(); hideCtxMenu(); }}
+  }});
+  document.addEventListener("copy", function(e) {{
+    if (anchorPos && focusPos) copySelectedToClipboard(e);
+  }});
+  let sortCol = -1, sortAsc = false;
+  tbl.querySelectorAll("thead th").forEach(function(th) {{
+    th.addEventListener("click", function() {{
+      clearSelection();
+      const col = parseInt(th.getAttribute("data-col"), 10);
+      const isNum = th.getAttribute("data-type") === "num";
+      if (sortCol === col) sortAsc = !sortAsc;
+      else {{ sortCol = col; sortAsc = !isNum; }}
+      tbl.querySelectorAll("thead th").forEach(function(h) {{ h.classList.remove("sort-asc", "sort-desc"); }});
+      th.classList.add(sortAsc ? "sort-asc" : "sort-desc");
+      const rows = Array.from(tbody.querySelectorAll("tr"));
+      rows.sort(function(a, b) {{
+        const av = a.children[col].getAttribute("data-val") || "";
+        const bv = b.children[col].getAttribute("data-val") || "";
+        if (isNum) {{
+          const an = av === "" ? -Infinity : parseFloat(av);
+          const bn = bv === "" ? -Infinity : parseFloat(bv);
+          return sortAsc ? (an - bn) : (bn - an);
+        }}
+        return sortAsc ? av.localeCompare(bv) : bv.localeCompare(av);
+      }});
+      rows.forEach(function(r, idx) {{
+        r.children[0].textContent = String(idx + 1);
+        r.children[0].setAttribute("data-val", String(idx + 1));
+        tbody.appendChild(r);
+      }});
+    }});
+  }});
+}})();
+</script>
+</body>
+</html>"""
+
+    st.iframe(html_doc, width="stretch", height=iframe_h)
 
 
 def _render_kpis(
