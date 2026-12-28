@@ -915,30 +915,25 @@ def render_filter_sidebar(show_options_controls: bool = False) -> Dict[str, Any]
             key="cfw_cross_fill",
         )
 
-        if show_options_controls:
-            st.caption("F&O Scrip Columns")
-            chk_tv = st.checkbox(
-                "TV",
-                value=sf["chk_tv"],
-                help="Show TradingView-formatted option symbol column (e.g., SBIN261229C1110,).",
-                key="cfw_tv",
-            )
-            chk_tp = st.checkbox(
-                "TP",
-                value=sf["chk_tp"],
-                help="Show Trade Point-formatted option symbol column.",
-                key="cfw_tp",
-            )
-            chk_broker = st.checkbox(
-                "Broker",
-                value=sf["chk_broker"],
-                help="Show Broker-formatted option symbol column (e.g., SBIN DEC 1110 CE).",
-                key="cfw_broker",
-            )
-        else:
-            chk_tv = sf["chk_tv"]
-            chk_tp = sf["chk_tp"]
-            chk_broker = sf["chk_broker"]
+        st.caption("Scrip Columns")
+        chk_tv = st.checkbox(
+            "TV",
+            value=sf["chk_tv"],
+            help="Show TradingView-formatted symbol column (Spot: NSE:RELIANCE, · F&O: SBIN261229C1110,). Right-click for Open Chart / Copy Ticker.",
+            key="cfw_tv",
+        )
+        chk_tp = st.checkbox(
+            "TP",
+            value=sf["chk_tp"],
+            help="Show Trade Point-formatted symbol column (Spot: RELIANCE-EQ · F&O: SBIN 29-Dec-2026 CE 1110).",
+            key="cfw_tp",
+        )
+        chk_broker = st.checkbox(
+            "Broker",
+            value=sf["chk_broker"],
+            help="Show Broker-formatted symbol column (Spot: RELIANCE EQ · F&O: SBIN DEC 1110 CE).",
+            key="cfw_broker",
+        )
 
         st.session_state["cam_filters"] = {
             "search": search,
@@ -1071,13 +1066,12 @@ def _build_display_frame(df_raw: pd.DataFrame, sf: Dict[str, Any], include_fo_co
         for lvl in ("H6", "H5", "H4", "H3", "L3", "L4", "L5", "L6"):
             if lvl in df.columns:
                 disp[lvl] = df[lvl]
-    if include_fo_cols:
-        if sf["chk_tv"] and "Tradingview Scrip" in df.columns:
-            disp["Tradingview Scrip"] = df["Tradingview Scrip"]
-        if sf["chk_tp"] and "Trade Point Scrip" in df.columns:
-            disp["Trade Point Scrip"] = df["Trade Point Scrip"]
-        if sf["chk_broker"] and "Broker Scrip" in df.columns:
-            disp["Broker Scrip"] = df["Broker Scrip"]
+    if sf["chk_tv"] and "Tradingview Scrip" in df.columns:
+        disp["Tradingview Scrip"] = df["Tradingview Scrip"]
+    if sf["chk_tp"] and "Trade Point Scrip" in df.columns:
+        disp["Trade Point Scrip"] = df["Trade Point Scrip"]
+    if sf["chk_broker"] and "Broker Scrip" in df.columns:
+        disp["Broker Scrip"] = df["Broker Scrip"]
 
     col_map = {
         "bo_col": bo_col,
@@ -1786,6 +1780,10 @@ def run_equity_index_scan(
                 )
             else:
                 row = {"Symbol": sym, "HasData": False}
+        if cache_label == "stocks":
+            row["Tradingview Scrip"] = f"NSE:{sym},"
+            row["Trade Point Scrip"] = f"{sym}-EQ"
+            row["Broker Scrip"] = f"{sym} EQ"
         rows.append(row)
 
     return pd.DataFrame(rows)
