@@ -582,17 +582,17 @@ DEFAULT_FILTERS: Dict[str, Any] = {
     "cam_period": "PD",
     "filter_ltp": True,
     "ltp_min": 1500.0,
-    "show_travel": False,
+    "show_travel": True,
     "travel_filter": "All",
     "show_cross1": True,
     "cross1_lvl": "H4",
     "show_cross2": False,
     "cross2_lvl": "L4",
-    "show_inside": False,
+    "show_inside": True,
     "ins_lvl_low": "L3",
     "ins_lvl_high": "H3",
     "only_inside": False,
-    "show_pdiff": False,
+    "show_pdiff": True,
     "pdiff_lvl1": "H3",
     "pdiff_lvl2": "L3",
     "hl_pdiff": True,
@@ -1056,18 +1056,18 @@ def _build_display_frame(df_raw: pd.DataFrame, sf: Dict[str, Any], include_fo_co
         disp["LTP"] = df["LTP"]
     if sf["show_percent"]:
         disp["% CHG"] = df["% CHG"]
-    if sf["show_bo"]:
-        disp[bo_col] = df["BO Time"]
-    if sf["show_inside"]:
-        disp[ins_col] = df["Inside"]
+    if sf["show_travel"]:
+        disp["Travel"] = df["Travel"]
     if sf["show_cross1"]:
         disp[cr1_col] = df["Cross 1"]
     if sf["show_cross2"]:
         disp[cr2_col] = df["Cross 2"]
-    if sf["show_travel"]:
-        disp["Travel"] = df["Travel"]
+    if sf["show_inside"]:
+        disp[ins_col] = df["Inside"]
     if sf["show_pdiff"]:
         disp[pdiff_col] = df["% Diff"]
+    if sf["show_bo"]:
+        disp[bo_col] = df["BO Time"]
     if sf["show_levels"]:
         for lvl in ("H6", "H5", "H4", "H3", "L3", "L4", "L5", "L6"):
             if lvl in df.columns:
