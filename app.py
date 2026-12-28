@@ -1006,7 +1006,7 @@ def render_filter_sidebar(show_options_controls: bool = False) -> Dict[str, Any]
             )
             hc_width = st.slider(
                 "Chart Width (px)",
-                min_value=380, max_value=820,
+                min_value=380, max_value=1080,
                 value=int(sf.get("hc_width", 720)), step=20,
                 key="cfw_hc_width",
             )
@@ -1451,7 +1451,7 @@ def _render_styled_table(
 
     hc_chart_mode = bool(sf.get("hc_chart_mode", True))
     hc_bars_n = max(25, min(150, int(sf.get("hc_bars", 80))))
-    hc_width_px = max(380, min(820, int(sf.get("hc_width", 720))))
+    hc_width_px = max(380, min(1080, int(sf.get("hc_width", 720))))
     hc_cache: Optional[Dict[Any, Any]] = None
     try:
         hc_cache = st.session_state.setdefault("_hc_payload_cache", {})
@@ -1846,7 +1846,7 @@ def _render_styled_table(
     const axW = 62;
     const lblGutter = HC.showPrices ? 88 : 28;
     const leftPad = 6;
-    const svgH = Math.round(Math.max(330, Math.min(430, pw * 0.56)));
+    const svgH = Math.round(Math.max(330, Math.min(600, pw * 0.56)));
     const priceH = svgH - hdrH - xH;
     const plotTotalW = pw - axW - leftPad - 2;
     const barPlotW = Math.max(120, plotTotalW - lblGutter);
