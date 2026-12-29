@@ -393,28 +393,47 @@ def inject_theme_css(theme_mode: str) -> None:
     .st-key-hdr_row_cam_fo_ce,
     .st-key-hdr_row_cam_fo_pe,
     .st-key-hdr_row_cam_stocks,
-    .st-key-hdr_row_cam_indices {{
+    .st-key-hdr_row_cam_indices,
+    .st-key-hdr_row_cam_hawkeye {{
         display: flex !important;
         flex-direction: row !important;
         flex-wrap: nowrap !important;
         align-items: center !important;
+        justify-content: space-between !important;
         gap: 8px !important;
         width: 100% !important;
-        margin: 0.15rem 0 -0.4rem 0 !important;
+        margin: 0.15rem 0 -0.25rem 0 !important;
+        padding: 0 !important;
+        box-sizing: border-box !important;
     }}
     .st-key-hdr_row_cam_fo_ce > [data-testid="stElementContainer"],
     .st-key-hdr_row_cam_fo_pe > [data-testid="stElementContainer"],
     .st-key-hdr_row_cam_stocks > [data-testid="stElementContainer"],
-    .st-key-hdr_row_cam_indices > [data-testid="stElementContainer"] {{
+    .st-key-hdr_row_cam_indices > [data-testid="stElementContainer"],
+    .st-key-hdr_row_cam_hawkeye > [data-testid="stElementContainer"],
+    .st-key-hdr_row_cam_fo_ce > [data-testid="stLayoutWrapper"],
+    .st-key-hdr_row_cam_fo_pe > [data-testid="stLayoutWrapper"],
+    .st-key-hdr_row_cam_stocks > [data-testid="stLayoutWrapper"],
+    .st-key-hdr_row_cam_indices > [data-testid="stLayoutWrapper"],
+    .st-key-hdr_row_cam_hawkeye > [data-testid="stLayoutWrapper"] {{
         margin: 0 !important;
         padding: 0 !important;
         display: flex !important;
         align-items: center !important;
+        align-self: stretch !important;
+        height: 44px !important;
+        min-height: 44px !important;
     }}
     .st-key-hdr_row_cam_fo_ce > [data-testid="stElementContainer"]:first-child,
     .st-key-hdr_row_cam_fo_pe > [data-testid="stElementContainer"]:first-child,
     .st-key-hdr_row_cam_stocks > [data-testid="stElementContainer"]:first-child,
-    .st-key-hdr_row_cam_indices > [data-testid="stElementContainer"]:first-child {{
+    .st-key-hdr_row_cam_indices > [data-testid="stElementContainer"]:first-child,
+    .st-key-hdr_row_cam_hawkeye > [data-testid="stElementContainer"]:first-child,
+    .st-key-hdr_row_cam_fo_ce > [data-testid="stLayoutWrapper"]:first-child,
+    .st-key-hdr_row_cam_fo_pe > [data-testid="stLayoutWrapper"]:first-child,
+    .st-key-hdr_row_cam_stocks > [data-testid="stLayoutWrapper"]:first-child,
+    .st-key-hdr_row_cam_indices > [data-testid="stLayoutWrapper"]:first-child,
+    .st-key-hdr_row_cam_hawkeye > [data-testid="stLayoutWrapper"]:first-child {{
         flex: 1 1 0% !important;
         width: auto !important;
         min-width: 0 !important;
@@ -422,7 +441,13 @@ def inject_theme_css(theme_mode: str) -> None:
     .st-key-hdr_row_cam_fo_ce > [data-testid="stElementContainer"]:last-child,
     .st-key-hdr_row_cam_fo_pe > [data-testid="stElementContainer"]:last-child,
     .st-key-hdr_row_cam_stocks > [data-testid="stElementContainer"]:last-child,
-    .st-key-hdr_row_cam_indices > [data-testid="stElementContainer"]:last-child {{
+    .st-key-hdr_row_cam_indices > [data-testid="stElementContainer"]:last-child,
+    .st-key-hdr_row_cam_hawkeye > [data-testid="stElementContainer"]:last-child,
+    .st-key-hdr_row_cam_fo_ce > [data-testid="stLayoutWrapper"]:last-child,
+    .st-key-hdr_row_cam_fo_pe > [data-testid="stLayoutWrapper"]:last-child,
+    .st-key-hdr_row_cam_stocks > [data-testid="stLayoutWrapper"]:last-child,
+    .st-key-hdr_row_cam_indices > [data-testid="stLayoutWrapper"]:last-child,
+    .st-key-hdr_row_cam_hawkeye > [data-testid="stLayoutWrapper"]:last-child {{
         flex: 0 0 auto !important;
         width: auto !important;
     }}
@@ -430,37 +455,76 @@ def inject_theme_css(theme_mode: str) -> None:
     .st-key-hdr_row_cam_fo_pe [data-testid="stMarkdown"],
     .st-key-hdr_row_cam_stocks [data-testid="stMarkdown"],
     .st-key-hdr_row_cam_indices [data-testid="stMarkdown"],
+    .st-key-hdr_row_cam_hawkeye [data-testid="stMarkdown"],
     .st-key-hdr_row_cam_fo_ce [data-testid="stMarkdownContainer"],
     .st-key-hdr_row_cam_fo_pe [data-testid="stMarkdownContainer"],
     .st-key-hdr_row_cam_stocks [data-testid="stMarkdownContainer"],
-    .st-key-hdr_row_cam_indices [data-testid="stMarkdownContainer"] {{
+    .st-key-hdr_row_cam_indices [data-testid="stMarkdownContainer"],
+    .st-key-hdr_row_cam_hawkeye [data-testid="stMarkdownContainer"] {{
         margin: 0 !important;
         padding: 0 !important;
         width: 100% !important;
+        height: 44px !important;
         display: flex !important;
         align-items: center !important;
     }}
-    .st-key-hdr_row_cam_fo_ce div[data-testid="stDownloadButton"],
-    .st-key-hdr_row_cam_fo_pe div[data-testid="stDownloadButton"],
-    .st-key-hdr_row_cam_stocks div[data-testid="stDownloadButton"],
-    .st-key-hdr_row_cam_indices div[data-testid="stDownloadButton"] {{
+    .st-key-hdr_row_cam_fo_ce [data-testid="stDownloadButton"],
+    .st-key-hdr_row_cam_fo_pe [data-testid="stDownloadButton"],
+    .st-key-hdr_row_cam_stocks [data-testid="stDownloadButton"],
+    .st-key-hdr_row_cam_indices [data-testid="stDownloadButton"],
+    .st-key-hdr_row_cam_hawkeye [data-testid="stDownloadButton"] {{
         margin: 0 !important;
         padding: 0 !important;
+        height: 44px !important;
+        min-height: 44px !important;
+        max-height: 44px !important;
         display: flex !important;
         align-items: center !important;
         flex: 0 0 auto !important;
     }}
-    .st-key-hdr_row_cam_fo_ce div[data-testid="stDownloadButton"] > button,
-    .st-key-hdr_row_cam_fo_pe div[data-testid="stDownloadButton"] > button,
-    .st-key-hdr_row_cam_stocks div[data-testid="stDownloadButton"] > button,
-    .st-key-hdr_row_cam_indices div[data-testid="stDownloadButton"] > button {{
+    .st-key-hdr_row_cam_fo_ce [data-testid="stDownloadButton"] button,
+    .st-key-hdr_row_cam_fo_pe [data-testid="stDownloadButton"] button,
+    .st-key-hdr_row_cam_stocks [data-testid="stDownloadButton"] button,
+    .st-key-hdr_row_cam_indices [data-testid="stDownloadButton"] button,
+    .st-key-hdr_row_cam_hawkeye [data-testid="stDownloadButton"] button {{
         height: 44px !important;
         min-height: 44px !important;
+        max-height: 44px !important;
+        line-height: 1 !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
         padding: 0 14px !important;
         margin: 0 !important;
+        box-sizing: border-box !important;
         white-space: nowrap !important;
+        font-size: 0.85rem !important;
+        font-weight: 600 !important;
+        border: 1px solid {t['border']} !important;
+        background: {t['surface']} !important;
+        color: {t['text']} !important;
         border-radius: 10px !important;
-        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05) !important;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06) !important;
+    }}
+    .st-key-hdr_row_cam_fo_ce [data-testid="stDownloadButton"] button:hover,
+    .st-key-hdr_row_cam_fo_pe [data-testid="stDownloadButton"] button:hover,
+    .st-key-hdr_row_cam_stocks [data-testid="stDownloadButton"] button:hover,
+    .st-key-hdr_row_cam_indices [data-testid="stDownloadButton"] button:hover,
+    .st-key-hdr_row_cam_hawkeye [data-testid="stDownloadButton"] button:hover {{
+        border-color: {t['kpi_blue']} !important;
+        color: {t['kpi_blue']} !important;
+    }}
+    .st-key-hdr_row_cam_fo_ce [data-testid="stDownloadButton"] button p,
+    .st-key-hdr_row_cam_fo_pe [data-testid="stDownloadButton"] button p,
+    .st-key-hdr_row_cam_stocks [data-testid="stDownloadButton"] button p,
+    .st-key-hdr_row_cam_indices [data-testid="stDownloadButton"] button p,
+    .st-key-hdr_row_cam_hawkeye [data-testid="stDownloadButton"] button p {{
+        margin: 0 !important;
+        padding: 0 !important;
+        line-height: 1 !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        gap: 5px !important;
     }}
     .cf-section-hdr {{
         display: flex;
@@ -517,6 +581,45 @@ def inject_theme_css(theme_mode: str) -> None:
         background: {t['mode_bg']};
         border-color: {t['mode_border']};
         color: {t['mode_text']};
+    }}
+    .st-key-cf_tabs_refresh_bar {{
+        display: flex !important;
+        flex-direction: row !important;
+        justify-content: flex-end !important;
+        align-items: center !important;
+        height: 0 !important;
+        overflow: visible !important;
+        margin: 0 0 -1rem 0 !important;
+        padding: 0 !important;
+        position: relative !important;
+        z-index: 25 !important;
+    }}
+    .st-key-cf_tabs_refresh_bar > div {{
+        width: auto !important;
+        flex: 0 0 auto !important;
+    }}
+    .st-key-cf_tabs_refresh_bar [data-testid="stButton"] {{
+        margin: 0 !important;
+        transform: translateY(34px) !important;
+    }}
+    .st-key-cf_tabs_refresh_bar [data-testid="stButton"] button {{
+        height: 28px !important;
+        min-height: 28px !important;
+        max-height: 28px !important;
+        line-height: 1 !important;
+        padding: 0 12px !important;
+        font-size: 12px !important;
+        font-weight: 700 !important;
+        border-radius: 8px !important;
+        white-space: nowrap !important;
+        border: 1px solid {t['border']} !important;
+        background: {t['surface']} !important;
+        color: {t['text']} !important;
+        box-shadow: 0 1px 3px rgba(15,23,42,0.06) !important;
+    }}
+    .st-key-cf_tabs_refresh_bar [data-testid="stButton"] button:hover {{
+        border-color: #2563eb !important;
+        color: #2563eb !important;
     }}
     {ready_badge_css}
 </style>
@@ -617,6 +720,7 @@ DEFAULT_FILTERS: Dict[str, Any] = {
     "hc_show_zones": False,
     "hc_show_prices": True,
     "hc_show_hl_lines": True,
+    "hc_show_mini_tbl": False,
     "hc_bars": 80,
     "hc_width": 720,
     "layout": "↔️ Split",
@@ -625,14 +729,19 @@ DEFAULT_FILTERS: Dict[str, Any] = {
     "chk_tv": True,
     "chk_tp": False,
     "chk_broker": False,
+    "he_chk_tv": False,
+    "he_chk_tp": False,
+    "he_chk_broker": False,
 }
 
 
-def render_filter_sidebar(show_options_controls: bool = False) -> Dict[str, Any]:
-    """Docked right sidebar containing all Camarilla Scanner v2.0 filters & columns."""
+def render_filter_sidebar(show_options_controls: bool = False, active_segment: str = "fo") -> Dict[str, Any]:
+    """Docked right sidebar containing all Camarilla Scanner filters & columns."""
     if "cam_filters" not in st.session_state:
         st.session_state["cam_filters"] = dict(DEFAULT_FILTERS)
     sf = st.session_state["cam_filters"]
+    seg_p = active_segment if active_segment in ("fo", "eq", "he") else "fo"
+    is_he = (seg_p == "he")
 
     with st.container(key="right_filter_sidebar"):
         dh_arrow, dh_title, dh_reset = st.columns([0.55, 2.15, 0.75], vertical_alignment="center")
@@ -661,14 +770,17 @@ def render_filter_sidebar(show_options_controls: bool = False) -> Dict[str, Any]
 
         if show_options_controls:
             with st.container(key="options_only_filters"):
-                layout_opts = ["↔️ Split", "📈 CE Max", "📉 PE Max"]
-                layout_view = st.radio(
-                    "Layout",
-                    options=layout_opts,
-                    index=layout_opts.index(sf["layout"]) if sf.get("layout") in layout_opts else 0,
-                    help="Split shows Calls & Puts side by side; CE Max / PE Max expands one side full width.",
-                    key="cfw_layout",
-                )
+                if not is_he:
+                    layout_opts = ["↔️ Split", "📈 CE Max", "📉 PE Max"]
+                    layout_view = st.radio(
+                        "Layout",
+                        options=layout_opts,
+                        index=layout_opts.index(sf["layout"]) if sf.get("layout") in layout_opts else 0,
+                        help="Split shows Calls & Puts side by side; CE Max / PE Max expands one side full width.",
+                        key="cfw_layout",
+                    )
+                else:
+                    layout_view = sf.get("layout", "↔️ Split")
 
                 st.caption("Options Filters")
                 om1, om2 = st.columns(2)
@@ -695,8 +807,10 @@ def render_filter_sidebar(show_options_controls: bool = False) -> Dict[str, Any]
             if st.session_state.get("cfw_use_group"):
                 st.session_state["_fo_scope_choice"] = "Selected Group"
                 st.session_state["_spot_scope_choice"] = "Selected Group"
+                st.session_state["_he_scope_choice"] = "Selected Group"
                 st.session_state["fo_scope_radio_grp"] = "Selected Group"
                 st.session_state["spot_scope_radio_grp"] = "Selected Group"
+                st.session_state["he_scope_radio_grp"] = "Selected Group"
 
         use_stock_group = st.checkbox(
             "Stock Group",
@@ -716,47 +830,100 @@ def render_filter_sidebar(show_options_controls: bool = False) -> Dict[str, Any]
             )
         else:
             group_sel = sf.get("group_sel", "High Alpha 1")
-        c1, c2 = st.columns(2)
-        scan_tf = c1.selectbox(
-            "Scan TF",
-            options=SCAN_TF_OPTIONS,
-            index=SCAN_TF_OPTIONS.index(sf["scan_tf"]) if sf["scan_tf"] in SCAN_TF_OPTIONS else 4,
-            help="Candle timeframe (minutes, or D = Daily) used to detect BO and Cross timestamps.",
-            key="cfw_tf",
-        )
-        sort_sel = c2.selectbox(
-            "Sort By",
-            options=SORT_OPTIONS,
-            index=SORT_OPTIONS.index(sf["sort_sel"]) if sf["sort_sel"] in SORT_OPTIONS else 0,
-            help="Column order for sorting rows (timestamps & % CHG descending; Alphabetical & % Diff ascending).",
-            key="cfw_sort",
-        )
+        if not is_he:
+            c1, c2 = st.columns(2)
+            scan_tf = c1.selectbox(
+                "Scan TF",
+                options=SCAN_TF_OPTIONS,
+                index=SCAN_TF_OPTIONS.index(sf["scan_tf"]) if sf["scan_tf"] in SCAN_TF_OPTIONS else 4,
+                help="Candle timeframe (minutes, or D = Daily) used to detect BO and Cross timestamps.",
+                key="cfw_tf",
+            )
+            sort_sel = c2.selectbox(
+                "Sort By",
+                options=SORT_OPTIONS,
+                index=SORT_OPTIONS.index(sf["sort_sel"]) if sf["sort_sel"] in SORT_OPTIONS else 0,
+                help="Column order for sorting rows (timestamps & % CHG descending; Alphabetical & % Diff ascending).",
+                key="cfw_sort",
+            )
 
-        p1, p2 = st.columns(2)
-        cam_period = p1.selectbox(
-            "Camarilla TF",
-            options=PERIOD_OPTIONS,
-            index=PERIOD_OPTIONS.index(sf["cam_period"]) if sf["cam_period"] in PERIOD_OPTIONS else 0,
-            help="Resolution for all Camarilla levels (H1-H6, L1-L6): PD = Previous Day, PW = Previous Week, PM = Previous Month.",
-            key="cfw_cam_p",
-        )
-        bo_period = p2.selectbox(
-            "BO High/Low",
-            options=PERIOD_OPTIONS,
-            index=PERIOD_OPTIONS.index(sf["bo_period"]) if sf["bo_period"] in PERIOD_OPTIONS else 0,
-            help="Prior period High/Low used for Breakout (BO) detection: PD = Previous Day, PW = Previous Week, PM = Previous Month.",
-            key="cfw_bo_p",
-        )
-        c_size_pct = st.number_input(
-            "BO Candle Size (%)", min_value=0.0, max_value=20.0, value=float(sf["c_size_pct"]),
-            step=0.05, format="%.2f",
-            help="Minimum candle body size (%) — |Close - Open| / Open × 100 — required to confirm a BO signal.",
-            key="cfw_csize",
-        )
+            p1, p2 = st.columns(2)
+            cam_period = p1.selectbox(
+                "Camarilla TF",
+                options=PERIOD_OPTIONS,
+                index=PERIOD_OPTIONS.index(sf["cam_period"]) if sf["cam_period"] in PERIOD_OPTIONS else 0,
+                help="Resolution for all Camarilla levels (H1-H6, L1-L6): PD = Previous Day, PW = Previous Week, PM = Previous Month.",
+                key="cfw_cam_p",
+            )
+            bo_period = p2.selectbox(
+                "BO High/Low",
+                options=PERIOD_OPTIONS,
+                index=PERIOD_OPTIONS.index(sf["bo_period"]) if sf["bo_period"] in PERIOD_OPTIONS else 0,
+                help="Prior period High/Low used for Breakout (BO) detection: PD = Previous Day, PW = Previous Week, PM = Previous Month.",
+                key="cfw_bo_p",
+            )
+            c_size_pct = st.number_input(
+                "BO Candle Size (%)", min_value=0.0, max_value=20.0, value=float(sf["c_size_pct"]),
+                step=0.05, format="%.2f",
+                help="Minimum candle body size (%) — |Close - Open| / Open × 100 — required to confirm a BO signal.",
+                key="cfw_csize",
+            )
 
-        st.markdown("---")
-        st.caption("Filter Conditions")
-        if not show_options_controls:
+            st.markdown("---")
+            st.caption("Filter Conditions")
+        else:
+            hc_top1, hc_top2 = st.columns(2)
+            scan_tf = hc_top1.selectbox(
+                "Scan TF",
+                options=SCAN_TF_OPTIONS,
+                index=SCAN_TF_OPTIONS.index(sf["scan_tf"]) if sf["scan_tf"] in SCAN_TF_OPTIONS else 4,
+                help="Candle timeframe for CE / SPOT / PE hover charts.",
+                key="cfw_he_tf",
+            )
+            cam_period = hc_top2.selectbox(
+                "Camarilla TF",
+                options=PERIOD_OPTIONS,
+                index=PERIOD_OPTIONS.index(sf["cam_period"]) if sf["cam_period"] in PERIOD_OPTIONS else 0,
+                help="Pivot resolution for Camarilla levels in HawkEye charts.",
+                key="cfw_he_cam_p",
+            )
+            _he_sort_opts = ["Percentage", "Alphabetical", "Price"]
+            _cur_he_sort = str(sf.get("sort_sel", "Percentage"))
+            sort_sel = st.selectbox(
+                "Sort By",
+                options=_he_sort_opts,
+                index=_he_sort_opts.index(_cur_he_sort) if _cur_he_sort in _he_sort_opts else 0,
+                key="cfw_he_sort",
+            )
+            bo_period = sf.get("bo_period", "PD")
+            c_size_pct = float(sf.get("c_size_pct", 0.33))
+            filter_ltp = sf["filter_ltp"]
+            ltp_min = float(sf["ltp_min"])
+            show_travel = sf["show_travel"]
+            travel_filter = sf["travel_filter"]
+            show_cross1 = sf["show_cross1"]
+            cross1_lvl = sf["cross1_lvl"]
+            show_cross2 = sf["show_cross2"]
+            cross2_lvl = sf["cross2_lvl"]
+            show_inside = sf["show_inside"]
+            ins_lvl_low = sf["ins_lvl_low"]
+            ins_lvl_high = sf["ins_lvl_high"]
+            only_inside = sf["only_inside"]
+            show_pdiff = sf["show_pdiff"]
+            pdiff_lvl1 = sf["pdiff_lvl1"]
+            pdiff_lvl2 = sf["pdiff_lvl2"]
+            hl_pdiff = sf["hl_pdiff"]
+            hl_pdiff_val = float(sf["hl_pdiff_val"])
+            show_stock_tb = sf["show_stock_tb"]
+            show_idx_tb = sf["show_idx_tb"]
+            show_ltp = sf["show_ltp"]
+            show_percent = sf["show_percent"]
+            show_bo = sf["show_bo"]
+            show_levels = sf["show_levels"]
+            cross_bg_filled = sf["cross_bg_filled"]
+            hc_chart_mode = bool(sf.get("hc_chart_mode", True))
+            st.markdown("---")
+        if not is_he and not show_options_controls:
             lt1, lt2 = st.columns([1.0, 1.1], vertical_alignment="center")
             filter_ltp = lt1.checkbox(
                 "LTP Abv",
@@ -782,169 +949,172 @@ def render_filter_sidebar(show_options_controls: bool = False) -> Dict[str, Any]
             filter_ltp = sf["filter_ltp"]
             ltp_min = float(sf["ltp_min"])
 
-        tr1, tr2 = st.columns([1.0, 1.1], vertical_alignment="center")
-        show_travel = tr1.checkbox(
-            "Travel",
-            value=sf["show_travel"],
-            help="Show the Travel column indicating which Camarilla zone price is currently trading inside.",
-            key="cfw_show_travel",
-        )
-        travel_filter = tr2.selectbox(
-            "Travel Zone", options=TRAVEL_OPTIONS,
-            index=TRAVEL_OPTIONS.index(sf["travel_filter"]) if sf["travel_filter"] in TRAVEL_OPTIONS else 0,
-            label_visibility="collapsed",
-            help="Filter rows to a specific Camarilla Travel zone (or 'All').",
-            key="cfw_travel_flt",
-        )
-
-        cr1a, cr1b = st.columns([1.0, 1.1], vertical_alignment="center")
-        show_cross1 = cr1a.checkbox(
-            "Cross 1",
-            value=sf["show_cross1"],
-            help="Show first Camarilla crossover timestamp column (green = bullish cross, red = bearish cross, yellow = within 15 min).",
-            key="cfw_show_c1",
-        )
-        cross1_lvl = cr1b.selectbox(
-            "Cross 1 Level", options=LEVEL_NAMES,
-            index=LEVEL_NAMES.index(sf["cross1_lvl"]) if sf["cross1_lvl"] in LEVEL_NAMES else 2,
-            label_visibility="collapsed",
-            help="Camarilla level tracked in the Cross 1 column.",
-            key="cfw_c1_lvl",
-        )
-
-        cr2a, cr2b = st.columns([1.0, 1.1], vertical_alignment="center")
-        show_cross2 = cr2a.checkbox(
-            "Cross 2",
-            value=sf["show_cross2"],
-            help="Show second Camarilla crossover timestamp column (green = bullish cross, red = bearish cross, yellow = within 15 min).",
-            key="cfw_show_c2",
-        )
-        cross2_lvl = cr2b.selectbox(
-            "Cross 2 Level", options=LEVEL_NAMES,
-            index=LEVEL_NAMES.index(sf["cross2_lvl"]) if sf["cross2_lvl"] in LEVEL_NAMES else 9,
-            label_visibility="collapsed",
-            help="Camarilla level tracked in the Cross 2 column.",
-            key="cfw_c2_lvl",
-        )
-
-        show_inside = st.checkbox(
-            "Inside Column",
-            value=sf["show_inside"],
-            help="Show 'Yes' (purple highlight) when price is inside the selected Camarilla range (or Abv / Blw a level).",
-            key="cfw_show_ins",
-        )
-        in1, in2 = st.columns(2)
-        ins_lvl_low = in1.selectbox(
-            "Inside Low", options=INSIDE_LOW_OPTIONS,
-            index=INSIDE_LOW_OPTIONS.index(sf["ins_lvl_low"]) if sf["ins_lvl_low"] in INSIDE_LOW_OPTIONS else 9,
-            help="Lower bound for the Inside check (choose 'Abv' to test price above Inside High).",
-            key="cfw_in_l",
-        )
-        ins_lvl_high = in2.selectbox(
-            "Inside High", options=INSIDE_HIGH_OPTIONS,
-            index=INSIDE_HIGH_OPTIONS.index(sf["ins_lvl_high"]) if sf["ins_lvl_high"] in INSIDE_HIGH_OPTIONS else 3,
-            help="Upper bound for the Inside check (choose 'Blw' to test price below Inside Low).",
-            key="cfw_in_h",
-        )
-        only_inside = st.checkbox(
-            "Only show Inside = Yes",
-            value=sf["only_inside"],
-            help="Hide rows that do not satisfy the Inside range condition.",
-            key="cfw_only_ins",
-        )
-
-        show_pdiff = st.checkbox(
-            "% Diff Column",
-            value=sf["show_pdiff"],
-            help="Show the percentage gap between the two selected Camarilla levels (useful for spotting tight ranges).",
-            key="cfw_show_pdiff",
-        )
-        pd1, pd2 = st.columns(2)
-        pdiff_lvl1 = pd1.selectbox(
-            "Diff Level 1", options=LEVEL_NAMES,
-            index=LEVEL_NAMES.index(sf["pdiff_lvl1"]) if sf["pdiff_lvl1"] in LEVEL_NAMES else 3,
-            help="First Camarilla level for the % Diff calculation.",
-            key="cfw_pd1",
-        )
-        pdiff_lvl2 = pd2.selectbox(
-            "Diff Level 2", options=LEVEL_NAMES,
-            index=LEVEL_NAMES.index(sf["pdiff_lvl2"]) if sf["pdiff_lvl2"] in LEVEL_NAMES else 8,
-            help="Second Camarilla level for the % Diff calculation (base denominator).",
-            key="cfw_pd2",
-        )
-        hl1, hl2 = st.columns([1.2, 1.0], vertical_alignment="center")
-        hl_pdiff = hl1.checkbox(
-            "Highlight < %",
-            value=sf["hl_pdiff"],
-            help="Highlight % Diff cells in purple when smaller than the threshold value.",
-            key="cfw_hl_pdiff",
-        )
-        hl_pdiff_val = hl2.number_input(
-            "HL Val", value=float(sf["hl_pdiff_val"]), step=0.1,
-            label_visibility="collapsed",
-            help="Threshold percentage for highlighting tight % Diff values.",
-            key="cfw_hl_val",
-        )
-
-        st.markdown("---")
-        st.caption("Table Display")
-        if not show_options_controls:
-            d1, d2 = st.columns(2)
-            show_stock_tb = d1.checkbox(
-                "Stocks Table",
-                value=sf["show_stock_tb"],
-                help="Show or hide the Stocks scanner table.",
-                key="cfw_tb_stock",
+        if not is_he:
+            tr1, tr2 = st.columns([1.0, 1.1], vertical_alignment="center")
+            show_travel = tr1.checkbox(
+                "Travel",
+                value=sf["show_travel"],
+                help="Show the Travel column indicating which Camarilla zone price is currently trading inside.",
+                key="cfw_show_travel",
             )
-            show_idx_tb = d2.checkbox(
-                "Indices Table",
-                value=sf["show_idx_tb"],
-                help="Show or hide the 13 NSE Sector Indices table.",
-                key="cfw_tb_idx",
+            travel_filter = tr2.selectbox(
+                "Travel Zone", options=TRAVEL_OPTIONS,
+                index=TRAVEL_OPTIONS.index(sf["travel_filter"]) if sf["travel_filter"] in TRAVEL_OPTIONS else 0,
+                label_visibility="collapsed",
+                help="Filter rows to a specific Camarilla Travel zone (or 'All').",
+                key="cfw_travel_flt",
             )
-        else:
-            show_stock_tb = sf["show_stock_tb"]
-            show_idx_tb = sf["show_idx_tb"]
-        d3, d4 = st.columns(2)
-        show_ltp = d3.checkbox(
-            "Show LTP",
-            value=sf["show_ltp"],
-            help="Display the Last Traded Price (LTP) column.",
-            key="cfw_ltp",
-        )
-        show_percent = d4.checkbox(
-            "Show % CHG",
-            value=sf["show_percent"],
-            help="Display the % change column vs previous day close (green = positive, red = negative).",
-            key="cfw_pct",
-        )
-        d5, d6 = st.columns(2)
-        show_bo = d5.checkbox(
-            "Show BO",
-            value=sf["show_bo"],
-            help="Display the Breakout (BO) timestamp column for the selected BO High/Low period.",
-            key="cfw_bo",
-        )
-        show_levels = d6.checkbox(
-            "H3-H6 / L3-L6",
-            value=sf["show_levels"],
-            help="Display the numeric Camarilla price levels H6, H5, H4, H3, L3, L4, L5, and L6.",
-            key="cfw_lvls",
-        )
-        cross_bg_filled = st.checkbox(
-            "Cross Rows Filled",
-            value=sf["cross_bg_filled"],
-            help="ON = Color every row in Cross columns by LTP vs level (even without a cross today). OFF = Color only rows that have a crossover timestamp.",
-            key="cfw_cross_fill",
-        )
 
-        st.markdown("---")
-        hc_chart_mode = st.checkbox(
-            "Chart Hover Mode",
-            value=bool(sf.get("hc_chart_mode", True)),
-            help="ON = TradingView-style Camarilla candlestick chart on Symbol hover. OFF = compact metric hover card.",
-            key="cfw_hc_mode",
-        )
+            cr1a, cr1b = st.columns([1.0, 1.1], vertical_alignment="center")
+            show_cross1 = cr1a.checkbox(
+                "Cross 1",
+                value=sf["show_cross1"],
+                help="Show first Camarilla crossover timestamp column (green = bullish cross, red = bearish cross, yellow = within 15 min).",
+                key="cfw_show_c1",
+            )
+            cross1_lvl = cr1b.selectbox(
+                "Cross 1 Level", options=LEVEL_NAMES,
+                index=LEVEL_NAMES.index(sf["cross1_lvl"]) if sf["cross1_lvl"] in LEVEL_NAMES else 2,
+                label_visibility="collapsed",
+                help="Camarilla level tracked in the Cross 1 column.",
+                key="cfw_c1_lvl",
+            )
+
+            cr2a, cr2b = st.columns([1.0, 1.1], vertical_alignment="center")
+            show_cross2 = cr2a.checkbox(
+                "Cross 2",
+                value=sf["show_cross2"],
+                help="Show second Camarilla crossover timestamp column (green = bullish cross, red = bearish cross, yellow = within 15 min).",
+                key="cfw_show_c2",
+            )
+            cross2_lvl = cr2b.selectbox(
+                "Cross 2 Level", options=LEVEL_NAMES,
+                index=LEVEL_NAMES.index(sf["cross2_lvl"]) if sf["cross2_lvl"] in LEVEL_NAMES else 9,
+                label_visibility="collapsed",
+                help="Camarilla level tracked in the Cross 2 column.",
+                key="cfw_c2_lvl",
+            )
+
+            show_inside = st.checkbox(
+                "Inside Column",
+                value=sf["show_inside"],
+                help="Show 'Yes' (purple highlight) when price is inside the selected Camarilla range (or Abv / Blw a level).",
+                key="cfw_show_ins",
+            )
+            in1, in2 = st.columns(2)
+            ins_lvl_low = in1.selectbox(
+                "Inside Low", options=INSIDE_LOW_OPTIONS,
+                index=INSIDE_LOW_OPTIONS.index(sf["ins_lvl_low"]) if sf["ins_lvl_low"] in INSIDE_LOW_OPTIONS else 9,
+                help="Lower bound for the Inside check (choose 'Abv' to test price above Inside High).",
+                key="cfw_in_l",
+            )
+            ins_lvl_high = in2.selectbox(
+                "Inside High", options=INSIDE_HIGH_OPTIONS,
+                index=INSIDE_HIGH_OPTIONS.index(sf["ins_lvl_high"]) if sf["ins_lvl_high"] in INSIDE_HIGH_OPTIONS else 3,
+                help="Upper bound for the Inside check (choose 'Blw' to test price below Inside Low).",
+                key="cfw_in_h",
+            )
+            only_inside = st.checkbox(
+                "Only show Inside = Yes",
+                value=sf["only_inside"],
+                help="Hide rows that do not satisfy the Inside range condition.",
+                key="cfw_only_ins",
+            )
+
+            show_pdiff = st.checkbox(
+                "% Diff Column",
+                value=sf["show_pdiff"],
+                help="Show the percentage gap between the two selected Camarilla levels (useful for spotting tight ranges).",
+                key="cfw_show_pdiff",
+            )
+            pd1, pd2 = st.columns(2)
+            pdiff_lvl1 = pd1.selectbox(
+                "Diff Level 1", options=LEVEL_NAMES,
+                index=LEVEL_NAMES.index(sf["pdiff_lvl1"]) if sf["pdiff_lvl1"] in LEVEL_NAMES else 3,
+                help="First Camarilla level for the % Diff calculation.",
+                key="cfw_pd1",
+            )
+            pdiff_lvl2 = pd2.selectbox(
+                "Diff Level 2", options=LEVEL_NAMES,
+                index=LEVEL_NAMES.index(sf["pdiff_lvl2"]) if sf["pdiff_lvl2"] in LEVEL_NAMES else 8,
+                help="Second Camarilla level for the % Diff calculation (base denominator).",
+                key="cfw_pd2",
+            )
+            hl1, hl2 = st.columns([1.2, 1.0], vertical_alignment="center")
+            hl_pdiff = hl1.checkbox(
+                "Highlight < %",
+                value=sf["hl_pdiff"],
+                help="Highlight % Diff cells in purple when smaller than the threshold value.",
+                key="cfw_hl_pdiff",
+            )
+            hl_pdiff_val = hl2.number_input(
+                "HL Val", value=float(sf["hl_pdiff_val"]), step=0.1,
+                label_visibility="collapsed",
+                help="Threshold percentage for highlighting tight % Diff values.",
+                key="cfw_hl_val",
+            )
+
+        # (Keep Table Display visible only outside HawkEye)
+        if not is_he:
+            st.markdown("---")
+            st.caption("Table Display")
+            if not show_options_controls:
+                d1, d2 = st.columns(2)
+                show_stock_tb = d1.checkbox(
+                    "Stocks Table",
+                    value=sf["show_stock_tb"],
+                    help="Show or hide the Stocks scanner table.",
+                    key="cfw_tb_stock",
+                )
+                show_idx_tb = d2.checkbox(
+                    "Indices Table",
+                    value=sf["show_idx_tb"],
+                    help="Show or hide the 13 NSE Sector Indices table.",
+                    key="cfw_tb_idx",
+                )
+            else:
+                show_stock_tb = sf["show_stock_tb"]
+                show_idx_tb = sf["show_idx_tb"]
+            d3, d4 = st.columns(2)
+            show_ltp = d3.checkbox(
+                "Show LTP",
+                value=sf["show_ltp"],
+                help="Display the Last Traded Price (LTP) column.",
+                key="cfw_ltp",
+            )
+            show_percent = d4.checkbox(
+                "Show % CHG",
+                value=sf["show_percent"],
+                help="Display the % change column vs previous day close (green = positive, red = negative).",
+                key="cfw_pct",
+            )
+            d5, d6 = st.columns(2)
+            show_bo = d5.checkbox(
+                "Show BO",
+                value=sf["show_bo"],
+                help="Display the Breakout (BO) timestamp column for the selected BO High/Low period.",
+                key="cfw_bo",
+            )
+            show_levels = d6.checkbox(
+                "H3-H6 / L3-L6",
+                value=sf["show_levels"],
+                help="Display the numeric Camarilla price levels H6, H5, H4, H3, L3, L4, L5, and L6.",
+                key="cfw_lvls",
+            )
+            cross_bg_filled = st.checkbox(
+                "Cross Rows Filled",
+                value=sf["cross_bg_filled"],
+                help="ON = Color every row in Cross columns by LTP vs level (even without a cross today). OFF = Color only rows that have a crossover timestamp.",
+                key="cfw_cross_fill",
+            )
+
+            st.markdown("---")
+            hc_chart_mode = st.checkbox(
+                "Chart Hover Mode",
+                value=bool(sf.get("hc_chart_mode", True)),
+                help="ON = TradingView-style Camarilla candlestick chart on Symbol hover. OFF = compact metric hover card.",
+                key="cfw_hc_mode",
+            )
         with st.expander("Hover Chart Settings", expanded=False):
             hcc1, hcc2 = st.columns(2)
             hc_show_h56_l56 = hcc1.checkbox(
@@ -998,6 +1168,12 @@ def render_filter_sidebar(show_options_controls: bool = False) -> Dict[str, Any]
                 help="Show High, Low, and previous close dotted lines and axis tags.",
                 key="cfw_hc_hl",
             )
+            hc_show_mini_tbl = st.checkbox(
+                "Mini Table",
+                value=bool(sf.get("hc_show_mini_tbl", False)),
+                help="Overlay a compact Camarilla summary table on each hover chart panel.",
+                key="cfw_hc_mini",
+            )
             hc_bars = st.slider(
                 "Candles Shown",
                 min_value=25, max_value=150,
@@ -1012,24 +1188,50 @@ def render_filter_sidebar(show_options_controls: bool = False) -> Dict[str, Any]
             )
 
         st.caption("Scrip Columns")
-        chk_tv = st.checkbox(
-            "TV",
-            value=sf["chk_tv"],
-            help="Show TradingView-formatted symbol column (Spot: NSE:RELIANCE, · F&O: SBIN261229C1110,). Right-click for Open Chart / Copy Ticker.",
-            key="cfw_tv",
-        )
-        chk_tp = st.checkbox(
-            "TP",
-            value=sf["chk_tp"],
-            help="Show Trade Point-formatted symbol column (Spot: RELIANCE-EQ · F&O: SBIN 29-Dec-2026 CE 1110).",
-            key="cfw_tp",
-        )
-        chk_broker = st.checkbox(
-            "Broker",
-            value=sf["chk_broker"],
-            help="Show Broker-formatted symbol column (Spot: RELIANCE EQ · F&O: SBIN DEC 1110 CE).",
-            key="cfw_broker",
-        )
+        if is_he:
+            he_chk_tv = st.checkbox(
+                "TV",
+                value=bool(sf.get("he_chk_tv", False)),
+                help="Show TradingView Scrip columns in HawkEye (right-click for Open Chart / Copy Ticker).",
+                key="cfw_he_tv",
+            )
+            he_chk_tp = st.checkbox(
+                "TP",
+                value=bool(sf.get("he_chk_tp", False)),
+                help="Show Trade Point Scrip columns in HawkEye.",
+                key="cfw_he_tp",
+            )
+            he_chk_broker = st.checkbox(
+                "Broker",
+                value=bool(sf.get("he_chk_broker", False)),
+                help="Show Broker Scrip columns in HawkEye.",
+                key="cfw_he_broker",
+            )
+            chk_tv = sf["chk_tv"]
+            chk_tp = sf["chk_tp"]
+            chk_broker = sf["chk_broker"]
+        else:
+            chk_tv = st.checkbox(
+                "TV",
+                value=sf["chk_tv"],
+                help="Show TradingView-formatted symbol column (Spot: NSE:RELIANCE, · F&O: SBIN261229C1110,). Right-click for Open Chart / Copy Ticker.",
+                key="cfw_tv",
+            )
+            chk_tp = st.checkbox(
+                "TP",
+                value=sf["chk_tp"],
+                help="Show Trade Point-formatted symbol column (Spot: RELIANCE-EQ · F&O: SBIN 29-Dec-2026 CE 1110).",
+                key="cfw_tp",
+            )
+            chk_broker = st.checkbox(
+                "Broker",
+                value=sf["chk_broker"],
+                help="Show Broker-formatted symbol column (Spot: RELIANCE EQ · F&O: SBIN DEC 1110 CE).",
+                key="cfw_broker",
+            )
+            he_chk_tv = bool(sf.get("he_chk_tv", False))
+            he_chk_tp = bool(sf.get("he_chk_tp", False))
+            he_chk_broker = bool(sf.get("he_chk_broker", False))
 
         st.session_state["cam_filters"] = {
             "search": search,
@@ -1073,6 +1275,7 @@ def render_filter_sidebar(show_options_controls: bool = False) -> Dict[str, Any]
             "hc_show_zones": hc_show_zones,
             "hc_show_prices": hc_show_prices,
             "hc_show_hl_lines": hc_show_hl_lines,
+            "hc_show_mini_tbl": hc_show_mini_tbl,
             "hc_bars": int(hc_bars),
             "hc_width": int(hc_width),
             "layout": layout_view,
@@ -1081,6 +1284,9 @@ def render_filter_sidebar(show_options_controls: bool = False) -> Dict[str, Any]
             "chk_tv": chk_tv,
             "chk_tp": chk_tp,
             "chk_broker": chk_broker,
+            "he_chk_tv": he_chk_tv,
+            "he_chk_tp": he_chk_tp,
+            "he_chk_broker": he_chk_broker,
         }
 
     st.html(
@@ -1567,6 +1773,7 @@ def _render_styled_table(
         "showZones": bool(sf.get("hc_show_zones", False)),
         "showPrices": bool(sf.get("hc_show_prices", True)),
         "showHlLines": bool(sf.get("hc_show_hl_lines", True)),
+        "showMiniTbl": bool(sf.get("hc_show_mini_tbl", False)),
         "camTf": str(sf.get("cam_period", "PD")),
         "c1Lbl": str(sf.get("cross1_lvl", "H4")),
         "c2Lbl": str(sf.get("cross2_lvl", "L4")),
@@ -2111,7 +2318,19 @@ def _render_styled_table(
 
     parts.push('<line x1="0" y1="' + xBase + '" x2="' + pw + '" y2="' + xBase + '" stroke="' + divCol + '" stroke-width="0.9"/>');
     parts.push('</svg>');
-    return parts.join("");
+    let miniHtml = "";
+    if (HC.showMiniTbl && info) {{
+      const mBg = HC.dark ? "rgba(15,23,42,0.78)" : "rgba(255,255,255,0.84)";
+      const mBd = HC.dark ? "#475569" : "#cbd5e1";
+      const mFg = HC.dark ? "#f1f5f9" : "#0f172a";
+      miniHtml = '<div style="position:absolute;left:8px;top:40px;z-index:3;pointer-events:none;background:' + mBg +
+        ';border:1px solid ' + mBd + ';border-radius:4px;padding:3px 6px;font-size:9px;line-height:1.35;color:' + mFg + ';box-shadow:0 2px 6px rgba(0,0,0,0.12);">' +
+        '<div><b>Travel:</b> ' + escXml(info.travel) + ' · <b>BO:</b> ' + escXml(info.bo) + '</div>' +
+        '<div><span style="color:#ff1744;font-weight:700;">H4</span> ' + escXml(info.h4) + ' · <span style="color:#ff1744;font-weight:700;">H3</span> ' + escXml(info.h3) + '</div>' +
+        '<div><span style="color:#22a83c;font-weight:700;">L3</span> ' + escXml(info.l3) + ' · <span style="color:#22a83c;font-weight:700;">L4</span> ' + escXml(info.l4) + '</div>' +
+        '</div>';
+    }}
+    return '<div style="position:relative;line-height:0;">' + parts.join("") + miniHtml + '</div>';
   }}
   function renderHoverCard(rid, x, y) {{
     const info = INFO[rid];
@@ -2354,6 +2573,838 @@ def _render_styled_table(
       if (sortCol === col) sortAsc = !sortAsc;
       else {{ sortCol = col; sortAsc = !isNum; }}
       tbl.querySelectorAll("thead th").forEach(function(h) {{ h.classList.remove("sort-asc", "sort-desc"); }});
+      th.classList.add(sortAsc ? "sort-asc" : "sort-desc");
+      const rows = Array.from(tbody.querySelectorAll("tr"));
+      rows.sort(function(a, b) {{
+        const av = a.children[col].getAttribute("data-val") || "";
+        const bv = b.children[col].getAttribute("data-val") || "";
+        if (isNum) {{
+          const an = av === "" ? -Infinity : parseFloat(av);
+          const bn = bv === "" ? -Infinity : parseFloat(bv);
+          return sortAsc ? (an - bn) : (bn - an);
+        }}
+        return sortAsc ? av.localeCompare(bv) : bv.localeCompare(av);
+      }});
+      rows.forEach(function(r, idx) {{
+        r.children[0].textContent = String(idx + 1);
+        r.children[0].setAttribute("data-val", String(idx + 1));
+        tbody.appendChild(r);
+      }});
+    }});
+  }});
+}})();
+</script>
+</body>
+</html>"""
+
+    st.iframe(html_doc, width="stretch", height=iframe_h)
+
+
+def _render_hawkeye_table(
+    rows_data: List[Dict[str, Any]],
+    sf: Dict[str, Any],
+    ce_pe_candles: Dict[str, pd.DataFrame],
+    spot_candles: Dict[str, pd.DataFrame],
+) -> None:
+    """Permanent HawkEye CE | SPOT | PE comparison table with mode-specific Camarilla hover charts."""
+    if not rows_data:
+        st.info("No matching CE / SPOT / PE rows for the current filters.")
+        return
+
+    t = THEME
+    is_dark = (THEME_MODE == "dark")
+    hdr_bg = "#1e293b" if is_dark else "#f8fafc"
+    menu_bg = "#0f172a" if is_dark else "#ffffff"
+    row_hover = "rgba(148,163,184,0.12)" if is_dark else "rgba(15,23,42,0.04)"
+    sel_bg = "rgba(56, 189, 248, 0.24)" if is_dark else "rgba(37, 99, 235, 0.16)"
+    anchor_col = "#38bdf8" if is_dark else "#2563eb"
+    toast_bg = "#0ea5e9" if is_dark else "#1d4ed8"
+    ce_hdr_bg = "rgba(22,163,74,0.16)" if is_dark else "rgba(22,163,74,0.10)"
+    sp_hdr_bg = "rgba(56,189,248,0.16)" if is_dark else "rgba(37,99,235,0.09)"
+    pe_hdr_bg = "rgba(220,38,38,0.16)" if is_dark else "rgba(220,38,38,0.10)"
+    kpi_g, kpi_r = t["kpi_green"], t["kpi_red"]
+    div_col = "#475569" if is_dark else "#cbd5e1"
+    scan_lbl = str(sf.get("scan_tf", "15"))
+    cam_lbl = str(sf.get("cam_period", "PD"))
+    hc_bars = max(25, min(150, int(sf.get("hc_bars", 80))))
+    hc_width_px = max(380, min(1080, int(sf.get("hc_width", 720))))
+    show_mini_tbl = bool(sf.get("hc_show_mini_tbl", False))
+
+    hc_cache = st.session_state.setdefault("_hc_payload_cache", {})
+    if len(hc_cache) > 900:
+        hc_cache.clear()
+
+    def _build_one(df_c: Optional[pd.DataFrame], ck: str, m_row: Dict[str, Any]):
+        if df_c is None or df_c.empty:
+            return None
+        ltp_r = _safe_round(m_row.get("LTP"))
+        c_key = (
+            "he",
+            ck,
+            len(df_c),
+            str(df_c["timestamp"].iloc[-1]) if "timestamp" in df_c.columns else "",
+            _safe_round(df_c["close"].iloc[-1]) if "close" in df_c.columns else None,
+            hc_bars,
+            cam_lbl,
+            scan_lbl,
+            ltp_r,
+        )
+        cp = hc_cache.get(c_key)
+        if cp is None:
+            cp = _build_hover_chart_payload(df_c, m_row, sf, hc_bars)
+            if cp:
+                hc_cache[c_key] = cp
+        return cp
+
+    def _mini_from_row(m_row: Dict[str, Any]) -> Dict[str, str]:
+        def _fv(key: str) -> str:
+            v = m_row.get(key)
+            return f"{float(v):.2f}" if (v is not None and pd.notna(v)) else "—"
+        return {
+            "travel": str(m_row.get("Travel", "") or "—"),
+            "bo": str(m_row.get("BO Time", "") or "—"),
+            "inside": str(m_row.get("Inside", "") or "—"),
+            "h4": _fv("H4"),
+            "h3": _fv("H3"),
+            "l3": _fv("L3"),
+            "l4": _fv("L4"),
+        }
+
+    def _fmt_num(v: Any, dec: int = 2) -> str:
+        if v is None or (isinstance(v, float) and np.isnan(v)):
+            return "—"
+        return f"{float(v):.{dec}f}"
+
+    def _fmt_pct(v: Any) -> str:
+        if v is None or (isinstance(v, float) and np.isnan(v)):
+            return "—"
+        return f"{float(v):+.2f}%"
+
+    def _pct_style(v: Any) -> str:
+        # Text-only colored % CHG without cell background fill (matches Q-Trendfilter 6168e95)
+        if v is None or (isinstance(v, float) and np.isnan(v)):
+            return ""
+        fv = float(v)
+        if fv > 0:
+            return f' style="color:{kpi_g};"'
+        if fv < 0:
+            return f' style="color:{kpi_r};"'
+        return ""
+
+    def _sort_num(v: Any) -> str:
+        if v is None or (isinstance(v, float) and np.isnan(v)):
+            return ""
+        return str(float(v))
+
+    def _esc(s: Any) -> str:
+        return html_lib.escape("" if s is None else str(s), quote=True)
+
+    show_tv = bool(sf.get("he_chk_tv", False))
+    show_tp = bool(sf.get("he_chk_tp", False))
+    show_brk = bool(sf.get("he_chk_broker", False))
+    n_sc = int(show_tv) + int(show_tp) + int(show_brk)
+    g_span = 3 + n_sc
+
+    def _sc_tds(tv_v: str, tp_v: str, brk_v: str, add_div: bool) -> str:
+        out = []
+        active_cols = []
+        if show_tv:
+            active_cols.append(("tv", tv_v))
+        if show_tp:
+            active_cols.append(("tp", tp_v))
+        if show_brk:
+            active_cols.append(("brk", brk_v))
+        for ci, (kind, val) in enumerate(active_cols):
+            is_last = (ci == len(active_cols) - 1)
+            div_cls = " td-div" if (add_div and is_last) else ""
+            s_val = str(val or "").strip()
+            disp_v = _esc(s_val) if s_val else "—"
+            if kind == "tv":
+                tv_clean = s_val.rstrip(",").strip()
+                tv_attr = f' data-tv="{_esc(tv_clean)}"' if tv_clean else ""
+                out.append(f'<td class="td-tv{div_cls}" data-val="{_esc(s_val)}"{tv_attr} title="Right-click for TradingView options">{disp_v}</td>')
+            else:
+                out.append(f'<td class="{div_cls.strip()}" data-val="{_esc(s_val)}">{disp_v}</td>')
+        return "".join(out)
+
+    charts_payload: Dict[str, Dict[str, Any]] = {}
+    meta_payload: Dict[str, Dict[str, Any]] = {}
+    body_rows: List[str] = []
+
+    for idx, r in enumerate(rows_data, start=1):
+        rid = str(idx - 1)
+        sym = str(r["sym"])
+        ce_k = str(r.get("ce_key") or "")
+        pe_k = str(r.get("pe_key") or "")
+        ce_strk = r.get("ce_strike")
+        pe_strk = r.get("pe_strike")
+        ce_ltp = r.get("ce_ltp")
+        ce_pct = r.get("ce_pct")
+        sp_ltp = r.get("sp_ltp")
+        sp_pct = r.get("sp_pct")
+        pe_ltp = r.get("pe_ltp")
+        pe_pct = r.get("pe_pct")
+
+        ce_strk_lbl = f"{float(ce_strk):g}" if (ce_strk is not None and not (isinstance(ce_strk, float) and np.isnan(ce_strk))) else "—"
+        pe_strk_lbl = f"{float(pe_strk):g}" if (pe_strk is not None and not (isinstance(pe_strk, float) and np.isnan(pe_strk))) else "—"
+
+        ce_row = r.get("ce_row") or {}
+        sp_row = r.get("sp_row") or {}
+        pe_row = r.get("pe_row") or {}
+
+        c_ce = _build_one(ce_pe_candles.get(ce_k) if ce_k else None, f"CE:{ce_k}", ce_row)
+        c_sp = _build_one(spot_candles.get(sym), f"SP:{sym}", sp_row)
+        c_pe = _build_one(ce_pe_candles.get(pe_k) if pe_k else None, f"PE:{pe_k}", pe_row)
+
+        charts_payload[rid] = {"ce": c_ce, "sp": c_sp, "pe": c_pe}
+        meta_payload[rid] = {
+            "sym": sym,
+            "ceLbl": f"{sym} {ce_strk_lbl} CE" if ce_strk_lbl != "—" else f"{sym} CE",
+            "spLbl": f"{sym} SPOT",
+            "peLbl": f"{sym} {pe_strk_lbl} PE" if pe_strk_lbl != "—" else f"{sym} PE",
+            "ceLtp": _fmt_num(ce_ltp),
+            "spLtp": _fmt_num(sp_ltp),
+            "peLtp": _fmt_num(pe_ltp),
+            "cePct": _fmt_pct(ce_pct),
+            "spPct": _fmt_pct(sp_pct),
+            "pePct": _fmt_pct(pe_pct),
+            "cePctPos": bool(ce_pct is not None and not np.isnan(ce_pct) and float(ce_pct) >= 0),
+            "spPctPos": bool(sp_pct is not None and not np.isnan(sp_pct) and float(sp_pct) >= 0),
+            "pePctPos": bool(pe_pct is not None and not np.isnan(pe_pct) and float(pe_pct) >= 0),
+            "ceMini": _mini_from_row(ce_row),
+            "spMini": _mini_from_row(sp_row),
+            "peMini": _mini_from_row(pe_row),
+        }
+
+        end_div = " td-div" if n_sc == 0 else ""
+        ce_sc_html = _sc_tds(r.get("ce_tv", ""), r.get("ce_tp", ""), r.get("ce_brk", ""), add_div=True)
+        sp_sc_html = _sc_tds(r.get("sp_tv", ""), r.get("sp_tp", ""), r.get("sp_brk", ""), add_div=True)
+        pe_sc_html = _sc_tds(r.get("pe_tv", ""), r.get("pe_tp", ""), r.get("pe_brk", ""), add_div=False)
+
+        ce_cls = "td-num td-hover has-chart" if c_ce else "td-num td-hover"
+        sp_cls = "td-sym td-hover has-chart" if (c_ce or c_sp or c_pe) else "td-sym td-hover"
+        pe_cls = "td-num td-hover has-chart" if c_pe else "td-num td-hover"
+
+        body_rows.append(
+            f'<tr data-rid="{rid}">'
+            f'<td class="td-sr td-div" data-val="{idx}">{idx}</td>'
+            f'<td class="{ce_cls}" data-rid="{rid}" data-mode="ce" data-val="{_sort_num(ce_strk)}"><span class="sym-hover">{_esc(ce_strk_lbl)}</span></td>'
+            f'<td class="td-num" data-val="{_sort_num(ce_ltp)}">{_fmt_num(ce_ltp)}</td>'
+            f'<td class="td-num{end_div}"{_pct_style(ce_pct)} data-val="{_sort_num(ce_pct)}">{_fmt_pct(ce_pct)}</td>'
+            f'{ce_sc_html}'
+            f'<td class="{sp_cls}" data-rid="{rid}" data-mode="all" data-val="{_esc(sym)}"><span class="sym-hover">{_esc(sym)}</span></td>'
+            f'<td class="td-num" data-val="{_sort_num(sp_ltp)}">{_fmt_num(sp_ltp)}</td>'
+            f'<td class="td-num{end_div}"{_pct_style(sp_pct)} data-val="{_sort_num(sp_pct)}">{_fmt_pct(sp_pct)}</td>'
+            f'{sp_sc_html}'
+            f'<td class="{pe_cls}" data-rid="{rid}" data-mode="pe" data-val="{_sort_num(pe_strk)}"><span class="sym-hover">{_esc(pe_strk_lbl)}</span></td>'
+            f'<td class="td-num" data-val="{_sort_num(pe_ltp)}">{_fmt_num(pe_ltp)}</td>'
+            f'<td class="td-num"{_pct_style(pe_pct)} data-val="{_sort_num(pe_pct)}">{_fmt_pct(pe_pct)}</td>'
+            f'{pe_sc_html}'
+            f'</tr>'
+        )
+
+    sub_ths: List[str] = []
+    _col_i = 1
+    def _add_sub(label: str, dtype: str, extra_cls: str = "", style_s: str = "") -> None:
+        nonlocal _col_i
+        cls_a = f' class="{extra_cls.strip()}"' if extra_cls.strip() else ""
+        st_a = f' style="{style_s}"' if style_s else ""
+        sub_ths.append(f'<th data-col="{_col_i}" data-type="{dtype}"{cls_a}{st_a}>{label}</th>')
+        _col_i += 1
+
+    def _add_sc_ths(add_div: bool) -> None:
+        sc_lbls = []
+        if show_tv:
+            sc_lbls.append("TV Scrip")
+        if show_tp:
+            sc_lbls.append("TP Scrip")
+        if show_brk:
+            sc_lbls.append("Broker Scrip")
+        for si, sl in enumerate(sc_lbls):
+            _add_sub(sl, "str", "th-div" if (add_div and si == len(sc_lbls) - 1) else "")
+
+    _add_sub("Strike", "num")
+    _add_sub("LTP", "num")
+    _add_sub("% CHG", "num", "th-div" if n_sc == 0 else "")
+    _add_sc_ths(True)
+    _add_sub("Symbol", "str", "", "text-align:left;")
+    _add_sub("LTP", "num")
+    _add_sub("% CHG", "num", "th-div" if n_sc == 0 else "")
+    _add_sc_ths(True)
+    _add_sub("Strike", "num")
+    _add_sub("LTP", "num")
+    _add_sub("% CHG", "num")
+    _add_sc_ths(False)
+
+    tbl_max_h = min(760, max(320, 74 + len(rows_data) * 33))
+    iframe_h = min(840, max(380, 86 + len(rows_data) * 33))
+    charts_json = json.dumps(charts_payload, separators=(",", ":")).replace("</", "<\\/")
+    meta_json = json.dumps(meta_payload, separators=(",", ":")).replace("</", "<\\/")
+    scan_tf_js = json.dumps(scan_lbl)
+    hc_cfg_json = json.dumps({
+        "dark": is_dark,
+        "width": hc_width_px,
+        "showH56": bool(sf.get("hc_show_h56_l56", True)),
+        "showH12": bool(sf.get("hc_show_h12_l12", False)),
+        "showL45Mid": bool(sf.get("hc_show_l45_mid", True)),
+        "showAllMids": bool(sf.get("hc_show_all_mids", False)),
+        "showCpr": bool(sf.get("hc_show_cpr", False)),
+        "showZones": bool(sf.get("hc_show_zones", False)),
+        "showPrices": bool(sf.get("hc_show_prices", True)),
+        "showHlLines": bool(sf.get("hc_show_hl_lines", True)),
+        "showMiniTbl": show_mini_tbl,
+        "camTf": cam_lbl,
+    }, separators=(",", ":"))
+
+    html_doc = f"""<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<style>
+  * {{ box-sizing: border-box; }}
+  html, body {{
+    margin: 0; padding: 0; background: transparent; color: {t['text']};
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-size: 13px;
+  }}
+  .wrap {{
+    width: 100%; max-height: {tbl_max_h}px; overflow: auto;
+    border: 1px solid {t['border']}; border-radius: 10px; background: {t['surface']};
+  }}
+  table.he {{ width: 100%; border-collapse: collapse; table-layout: auto; }}
+  table.he thead tr.grp-row th {{
+    position: sticky; top: 0; z-index: 6; height: 28px;
+    font-size: 11.5px; font-weight: 800; letter-spacing: 0.04em;
+    border-bottom: 1px solid {t['border']}; border-right: 1px solid {t['border']};
+    text-align: center; padding: 4px 8px;
+  }}
+  table.he thead tr.sub-row th {{
+    position: sticky; top: 28px; z-index: 5;
+    background: {hdr_bg}; color: {t['text']};
+    font-weight: 700; font-size: 11.5px; padding: 7px 9px;
+    border-bottom: 1px solid {t['border']}; border-right: 1px solid {t['border']};
+    text-align: center; white-space: nowrap; cursor: pointer; user-select: none;
+  }}
+  table.he thead th.th-div, table.he tbody td.td-div {{ border-right: 1px solid {t['border']}; }}
+  table.he thead th:last-child, table.he tbody td:last-child {{ border-right: none !important; }}
+  table.he tbody td {{
+    padding: 5px 8px; border-bottom: 1px solid {t['border']}; border-right: 1px solid {t['border']};
+    text-align: center; font-weight: 600; font-size: 12.5px;
+    white-space: nowrap; height: 31px; cursor: default; user-select: none; -webkit-user-select: none;
+  }}
+  table.he tbody tr:last-child td {{ border-bottom: none; }}
+  table.he tbody tr:hover td {{ box-shadow: inset 0 0 0 9999px {row_hover}; }}
+  table.he tbody td.cell-sel {{ box-shadow: inset 0 0 0 9999px {sel_bg} !important; }}
+  table.he tbody td.cell-anchor {{ outline: 2px solid {anchor_col}; outline-offset: -2px; }}
+  table.he tbody td.td-sr {{ opacity: 0.6; font-size: 11.5px; width: 38px; font-variant-numeric: tabular-nums; }}
+  table.he tbody td.td-num {{ text-align: right; font-variant-numeric: tabular-nums; }}
+  table.he tbody td.td-sym {{ text-align: left; font-weight: 700; }}
+  table.he tbody td.td-hover {{ cursor: pointer; }}
+  table.he tbody td.td-tv {{ cursor: context-menu; }}
+  .sym-hover {{ border-bottom: 1px dotted rgba(100,116,139,0.55); padding-bottom: 1px; }}
+  table.he tbody td.td-hover.has-chart:hover .sym-hover {{ border-bottom-color: #16a34a; }}
+  th.sort-asc::after {{ content: " ▲"; font-size: 9.5px; opacity: 0.7; }}
+  th.sort-desc::after {{ content: " ▼"; font-size: 9.5px; opacity: 0.7; }}
+  #copy-toast {{
+    position: fixed; bottom: 12px; right: 14px; z-index: 10000; display: none;
+    background: {toast_bg}; color: #fff; font-size: 11.5px; font-weight: 700;
+    padding: 5px 10px; border-radius: 6px; box-shadow: 0 6px 18px rgba(0,0,0,0.22); pointer-events: none;
+  }}
+  #tv-ctx-menu {{
+    position: fixed; display: none; z-index: 10050; min-width: 196px;
+    background: {menu_bg}; color: {t['text']}; border: 1px solid {t['border']};
+    border-radius: 8px; padding: 5px; font-size: 12px;
+    box-shadow: {"0 14px 36px rgba(0,0,0,0.55)" if is_dark else "0 12px 32px rgba(15,23,42,0.18)"};
+  }}
+  #tv-ctx-menu .ctx-hdr {{
+    padding: 4px 8px 6px; margin-bottom: 3px; border-bottom: 1px solid {t['border']};
+    font-weight: 800; font-size: 11px; opacity: 0.8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }}
+  #tv-ctx-menu a, #tv-ctx-menu button {{
+    display: flex; align-items: center; gap: 7px; width: 100%; padding: 6px 8px;
+    border: none; border-radius: 5px; background: transparent; color: {t['text']};
+    text-decoration: none; font-family: inherit; font-size: 12px; font-weight: 600;
+    text-align: left; cursor: pointer;
+  }}
+  #tv-ctx-menu a:hover, #tv-ctx-menu button:hover {{
+    background: {"rgba(56,189,248,0.18)" if is_dark else "rgba(37,99,235,0.10)"};
+  }}
+  #he-popup {{ position: fixed; display: none; z-index: 10040; pointer-events: none; }}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <table class="he" id="hetbl">
+    <thead>
+      <tr class="grp-row">
+        <th class="th-div" style="background:{hdr_bg};"></th>
+        <th colspan="{g_span}" class="th-div" style="background:{ce_hdr_bg};color:{kpi_g};">CE (Call)</th>
+        <th colspan="{g_span}" class="th-div" style="background:{sp_hdr_bg};color:{t['kpi_blue']};">SPOT (Underlying)</th>
+        <th colspan="{g_span}" style="background:{pe_hdr_bg};color:{kpi_r};">PE (Put)</th>
+      </tr>
+      <tr class="sub-row">
+        <th data-col="0" data-type="num" class="th-div">Sr.</th>
+        {"".join(sub_ths)}
+      </tr>
+    </thead>
+    <tbody>{"".join(body_rows)}</tbody>
+  </table>
+</div>
+<div id="tv-ctx-menu"></div>
+<div id="he-popup"></div>
+<div id="copy-toast"></div>
+<script>
+(function() {{
+  const tbl = document.getElementById("hetbl");
+  const tbody = tbl.querySelector("tbody");
+  const toast = document.getElementById("copy-toast");
+  const ctxMenu = document.getElementById("tv-ctx-menu");
+  const localPopup = document.getElementById("he-popup");
+  let hostWin = window, hostDoc = document, popup = localPopup, usePortal = false;
+  try {{
+    if (window.parent && window.parent !== window && window.parent.document && window.parent.document.body && window.frameElement) {{
+      hostWin = window.parent;
+      hostDoc = window.parent.document;
+      let pEl = hostDoc.getElementById("cf-he-portal");
+      if (!pEl) {{
+        pEl = hostDoc.createElement("div");
+        pEl.id = "cf-he-portal";
+        hostDoc.body.appendChild(pEl);
+      }}
+      pEl.style.cssText =
+        "position:fixed;display:none;z-index:999999;pointer-events:none;border-radius:10px;overflow:hidden;" +
+        "font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;" +
+        "border:1px solid {t['border']};background:{menu_bg};color:{t['text']};" +
+        "box-shadow:{'0 18px 46px rgba(0,0,0,0.58)' if is_dark else '0 16px 40px rgba(15,23,42,0.24)'};";
+      popup = pEl;
+      usePortal = true;
+    }}
+  }} catch (_) {{}}
+
+  const SCAN_TF = {scan_tf_js};
+  const CHARTS = {charts_json};
+  const META = {meta_json};
+  const HC = {hc_cfg_json};
+  const svgCache = Object.create(null);
+  let toastTimer = null, activeKey = "", rafId = 0, lastMx = 0, lastMy = 0;
+  let anchorPos = null, focusPos = null, isDragging = false;
+
+  function esc(s) {{
+    return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }}
+  function fmtPx(v) {{
+    if (v === null || v === undefined || !isFinite(v)) return "";
+    const abs = Math.abs(v);
+    return v.toLocaleString("en-IN", {{ minimumFractionDigits: (Math.abs(v % 1) < 1e-4 ? 0 : (abs >= 100 ? 1 : 2)), maximumFractionDigits: 2 }});
+  }}
+  function fmtAxisPx(v) {{
+    if (v === null || v === undefined || !isFinite(v)) return "";
+    return Math.abs(v) >= 100
+      ? v.toLocaleString("en-IN", {{ minimumFractionDigits: 1, maximumFractionDigits: 1 }})
+      : v.toLocaleString("en-IN", {{ minimumFractionDigits: 2, maximumFractionDigits: 2 }});
+  }}
+  function placeNoOverlap(items, yMin, yMax, minGap) {{
+    const s = items.slice().sort(function(a, b) {{ return a.y - b.y; }});
+    for (let i = 0; i < s.length; i++) {{
+      s[i].adjY = Math.max(yMin, Math.min(yMax, s[i].y));
+      if (i > 0 && s[i].adjY - s[i - 1].adjY < minGap) s[i].adjY = s[i - 1].adjY + minGap;
+    }}
+    for (let i = s.length - 1; i >= 0; i--) {{
+      if (s[i].adjY > yMax) s[i].adjY = yMax;
+      if (i < s.length - 1 && s[i + 1].adjY - s[i].adjY < minGap) s[i].adjY = s[i + 1].adjY - minGap;
+    }}
+    return s;
+  }}
+  function renderMiniOverlay(mini) {{
+    if (!HC.showMiniTbl || !mini) return "";
+    const bg = HC.dark ? "rgba(15,23,42,0.78)" : "rgba(255,255,255,0.82)";
+    const bd = HC.dark ? "#475569" : "#cbd5e1";
+    const fg = HC.dark ? "#f1f5f9" : "#0f172a";
+    return '<div style="position:absolute;left:8px;top:40px;z-index:3;pointer-events:none;background:' + bg +
+      ';border:1px solid ' + bd + ';border-radius:4px;padding:3px 6px;font-size:9px;line-height:1.35;color:' + fg + ';box-shadow:0 2px 6px rgba(0,0,0,0.12);">' +
+      '<div><b>Travel:</b> ' + esc(mini.travel) + ' · <b>BO:</b> ' + esc(mini.bo) + '</div>' +
+      '<div><span style="color:#ff1744;font-weight:700;">H4</span> ' + esc(mini.h4) + ' · <span style="color:#ff1744;font-weight:700;">H3</span> ' + esc(mini.h3) + '</div>' +
+      '<div><span style="color:#22a83c;font-weight:700;">L3</span> ' + esc(mini.l3) + ' · <span style="color:#22a83c;font-weight:700;">L4</span> ' + esc(mini.l4) + '</div>' +
+      '</div>';
+  }}
+  function renderPanel(c, lbl, pctTxt, pctPos, mini, pw, svgH) {{
+    const D = HC.dark;
+    const bg = D ? "#0f172a" : "#ffffff";
+    const grid = D ? "rgba(148,163,184,0.12)" : "rgba(15,23,42,0.065)";
+    const divCol = D ? "#334155" : "#cbd5e1";
+    const dayCol = D ? "rgba(148,163,184,0.34)" : "rgba(100,116,139,0.40)";
+    const txtMain = D ? "#e2e8f0" : "#0f172a";
+    const txtMut = D ? "#94a3b8" : "#475569";
+    if (!c || !c.bars || c.bars.length < 2) {{
+      return '<div style="width:' + pw + 'px;height:' + svgH + 'px;background:' + bg + ';display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11.5px;color:' + txtMut + ';font-weight:600;">' +
+        '<div style="color:' + txtMain + ';font-weight:800;margin-bottom:4px;">' + esc(lbl) + '</div>' +
+        '<div>No candle data loaded</div></div>';
+    }}
+    const bullFill = D ? "#0f172a" : "#ffffff";
+    const bullEdge = D ? "#cbd5e1" : "#4b5563";
+    const bearFill = D ? "#94a3b8" : "#616161";
+    const resCol = D ? "#f87171" : "#ff1744";
+    const supCol = D ? "#4ade80" : "#22a83c";
+    const midCol = D ? "rgba(74,222,128,0.60)" : "rgba(34,168,60,0.58)";
+    const cprCol = D ? "#60a5fa" : "#3179F5";
+    const hlBg = D ? "#334155" : "#dbeafe";
+    const hlFg = D ? "#e2e8f0" : "#0f172a";
+    const pcBg = D ? "#475569" : "#6b7280";
+    const ltpBg = D ? "#e2e8f0" : "#0f172a";
+    const ltpFg = D ? "#0f172a" : "#ffffff";
+    const isNarrow = pw < 470;
+    const hdrH = 34, xH = 18, axW = isNarrow ? 50 : 60, lblGutter = HC.showPrices ? (isNarrow ? 68 : 86) : 26, leftPad = 5;
+    const priceH = svgH - hdrH - xH;
+    const plotTotalW = pw - axW - leftPad - 2;
+    const barPlotW = Math.max(90, plotTotalW - lblGutter);
+    const bars = c.bars, n = bars.length, step = barPlotW / n;
+    const cw = Math.max(1.8, Math.min(7, step * 0.68));
+    const cx = function(i) {{ return leftPad + (i + 0.5) * step; }};
+
+    const lv = c.lv || {{}}, pivotDefs = [];
+    const pushLv = function(key, lb, col, show) {{
+      if (!show) return;
+      const v = lv[key];
+      if (v === null || v === undefined || !isFinite(v)) return;
+      pivotDefs.push({{ k: key, lbl: lb, y: v, col: col }});
+    }};
+    pushLv("H6", "H6", resCol, HC.showH56); pushLv("H5", "H5", resCol, HC.showH56);
+    pushLv("H4", "H4", resCol, true); pushLv("H3", "H3", resCol, true);
+    pushLv("H2", "H2", resCol, HC.showH12); pushLv("H1", "H1", resCol, HC.showH12);
+    pushLv("L1", "L1", supCol, HC.showH12); pushLv("L2", "L2", supCol, HC.showH12);
+    pushLv("L3", "L3", supCol, true); pushLv("L4", "L4", supCol, true);
+    pushLv("L5", "L5", supCol, HC.showH56); pushLv("L6", "L6", supCol, HC.showH56);
+
+    const midDefs = [], mids = c.mids || {{}};
+    if (HC.showL45Mid || HC.showAllMids) {{ if (isFinite(mids.s4s5)) midDefs.push({{ y: mids.s4s5, col: midCol }}); }}
+    if (HC.showAllMids) {{
+      ["r4r5", "r3r4", "r5r6"].forEach(function(mk) {{ if (isFinite(mids[mk])) midDefs.push({{ y: mids[mk], col: D ? "rgba(248,113,113,0.58)" : "rgba(242,54,69,0.50)" }}); }});
+      ["s3s4", "s5s6"].forEach(function(mk) {{ if (isFinite(mids[mk])) midDefs.push({{ y: mids[mk], col: midCol }}); }});
+    }}
+    const cprDefs = [];
+    if (HC.showCpr && c.cpr) {{
+      ["TC", "P", "BC"].forEach(function(ck) {{ if (isFinite(c.cpr[ck])) cprDefs.push({{ lbl: ck, y: c.cpr[ck], col: cprCol }}); }});
+    }}
+
+    let bHigh = -Infinity, bLow = Infinity;
+    for (let i = 0; i < n; i++) {{ if (bars[i][3] > bHigh) bHigh = bars[i][3]; if (bars[i][4] < bLow) bLow = bars[i][4]; }}
+    let pMax = bHigh, pMin = bLow;
+    if (HC.showHlLines && c.prevC !== null && isFinite(c.prevC)) {{ if (c.prevC > pMax) pMax = c.prevC; if (c.prevC < pMin) pMin = c.prevC; }}
+    if (c.ltp !== null && isFinite(c.ltp)) {{ if (c.ltp > pMax) pMax = c.ltp; if (c.ltp < pMin) pMin = c.ltp; }}
+    const baseSpan = Math.max(pMax - pMin, Math.abs(pMax || 1) * 0.02, 0.5);
+    const keepLo = pMin - baseSpan * 0.55, keepHi = pMax + baseSpan * 0.55;
+    pivotDefs.forEach(function(p) {{ if (p.y >= keepLo && p.y <= keepHi) {{ if (p.y > pMax) pMax = p.y; if (p.y < pMin) pMin = p.y; }} }});
+    cprDefs.forEach(function(p) {{ if (p.y >= keepLo && p.y <= keepHi) {{ if (p.y > pMax) pMax = p.y; if (p.y < pMin) pMin = p.y; }} }});
+    if (!isFinite(pMin) || !isFinite(pMax) || pMax <= pMin) {{ const b0 = bars[n - 1][5] || 1; pMin = b0 * 0.98; pMax = b0 * 1.02; }}
+    const pad = (pMax - pMin) * 0.065; pMin -= pad; pMax += pad;
+    const pyTop = hdrH + 5, pyBot = hdrH + priceH - 5;
+    const yP = function(v) {{ return pyTop + (pMax - v) / (pMax - pMin) * (pyBot - pyTop); }};
+
+    const axisX = leftPad + plotTotalW, xBase = svgH - xH;
+    const last = bars[n - 1], curPx = (c.ltp !== null && isFinite(c.ltp)) ? c.ltp : last[5];
+    const yLtp = yP(curPx);
+    const pills = [];
+    if (HC.showHlLines) {{
+      pills.push({{ y: yP(bHigh), bg: hlBg, fg: hlFg, txt: fmtAxisPx(bHigh), tag: isNarrow ? "" : "High" }});
+      pills.push({{ y: yP(bLow), bg: hlBg, fg: hlFg, txt: fmtAxisPx(bLow), tag: isNarrow ? "" : "Low" }});
+      if (c.prevC !== null && isFinite(c.prevC)) pills.push({{ y: yP(c.prevC), bg: pcBg, fg: "#fff", txt: fmtAxisPx(c.prevC), tag: "" }});
+    }}
+    pills.push({{ y: yLtp, bg: ltpBg, fg: ltpFg, txt: fmtAxisPx(curPx), tag: "" }});
+    const placedPills = placeNoOverlap(pills, pyTop + 6, pyBot - 6, 13);
+
+    const parts = [];
+    parts.push('<svg xmlns="http://www.w3.org/2000/svg" width="' + pw + '" height="' + svgH + '" viewBox="0 0 ' + pw + ' ' + svgH + '" style="display:block;font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;">');
+    parts.push('<rect x="0" y="0" width="' + pw + '" height="' + svgH + '" fill="' + bg + '"/>');
+    const pCol = pctPos ? supCol : resCol;
+    parts.push('<text x="7" y="14" font-size="' + (isNarrow ? 9.8 : 10.5) + '" font-weight="800" fill="' + txtMain + '">' + esc(lbl) + ' · ' + esc(c.tf) +
+      '  <tspan font-weight="700" fill="' + pCol + '">' + esc(pctTxt) + '</tspan></text>');
+    parts.push('<text x="7" y="27" font-size="8.6" font-weight="600" fill="' + txtMut + '">Camarilla Pivots (' + esc(c.cam) + ')</text>');
+    parts.push('<line x1="0" y1="' + hdrH + '" x2="' + pw + '" y2="' + hdrH + '" stroke="' + grid + '" stroke-width="1"/>');
+
+    for (let k = 0; k <= 5; k++) {{
+      const v = pMin + (pMax - pMin) * (k / 5), yy = yP(v);
+      if (yy < pyTop + 3 || yy > pyBot - 3) continue;
+      parts.push('<line x1="' + leftPad + '" y1="' + yy.toFixed(1) + '" x2="' + axisX + '" y2="' + yy.toFixed(1) + '" stroke="' + grid + '" stroke-width="1"/>');
+      let hit = false;
+      for (let m = 0; m < placedPills.length; m++) if (Math.abs(yy - placedPills[m].adjY) < 12) {{ hit = true; break; }}
+      if (!hit) parts.push('<text x="' + (axisX + 4) + '" y="' + (yy + 3).toFixed(1) + '" font-size="8.3" fill="' + txtMut + '">' + fmtAxisPx(v) + '</text>');
+    }}
+    parts.push('<line x1="' + axisX + '" y1="' + hdrH + '" x2="' + axisX + '" y2="' + xBase + '" stroke="' + divCol + '" stroke-width="0.9"/>');
+
+    let lastTickX = -999;
+    for (let i = 0; i < n; i++) {{
+      const x = cx(i);
+      if (bars[i][0]) {{
+        parts.push('<line x1="' + x.toFixed(1) + '" y1="' + hdrH + '" x2="' + x.toFixed(1) + '" y2="' + xBase + '" stroke="' + dayCol + '" stroke-width="1" stroke-dasharray="1.4 2.4"/>');
+        parts.push('<text x="' + x.toFixed(1) + '" y="' + (xBase + 12) + '" font-size="8.3" font-weight="800" text-anchor="middle" fill="' + txtMain + '">' + esc(bars[i][0]) + '</text>');
+        lastTickX = x;
+      }} else if (!isNarrow && x - lastTickX >= 66 && bars[i][1] && bars[i][1].indexOf("12:") === 0) {{
+        parts.push('<text x="' + x.toFixed(1) + '" y="' + (xBase + 12) + '" font-size="8" text-anchor="middle" fill="' + txtMut + '">12:00</text>');
+        lastTickX = x;
+      }}
+    }}
+
+    const pStartIdx = Math.max(0, Math.min(n - 1, c.pivIdx || 0));
+    const pivX1 = cx(pStartIdx) - cw * 0.6, pivX2 = leftPad + barPlotW + 8;
+    if (HC.showZones) {{
+      const dZ = function(kHi, kLo, fillCol) {{
+        const vh = lv[kHi], vl = lv[kLo]; if (!isFinite(vh) || !isFinite(vl)) return;
+        const y1 = Math.max(pyTop, yP(Math.max(vh, vl))), y2 = Math.min(pyBot, yP(Math.min(vh, vl)));
+        if (y2 > y1) parts.push('<rect x="' + pivX1.toFixed(1) + '" y="' + y1.toFixed(1) + '" width="' + (pivX2 - pivX1).toFixed(1) + '" height="' + (y2 - y1).toFixed(1) + '" fill="' + fillCol + '"/>');
+      }};
+      dZ("H4", "H3", "rgba(242,54,69,0.12)"); dZ("L3", "L4", "rgba(49,233,129,0.14)");
+      dZ("H6", "H4", "rgba(156,39,176,0.09)"); dZ("L4", "L6", "rgba(156,39,176,0.09)");
+    }}
+
+    if (HC.showHlLines) {{
+      parts.push('<line x1="' + leftPad + '" y1="' + yP(bHigh).toFixed(1) + '" x2="' + axisX + '" y2="' + yP(bHigh).toFixed(1) + '" stroke="' + divCol + '" stroke-width="0.9" stroke-dasharray="1.5 2.5"/>');
+      parts.push('<line x1="' + leftPad + '" y1="' + yP(bLow).toFixed(1) + '" x2="' + axisX + '" y2="' + yP(bLow).toFixed(1) + '" stroke="' + divCol + '" stroke-width="0.9" stroke-dasharray="1.5 2.5"/>');
+      if (c.prevC !== null && isFinite(c.prevC)) parts.push('<line x1="' + leftPad + '" y1="' + yP(c.prevC).toFixed(1) + '" x2="' + axisX + '" y2="' + yP(c.prevC).toFixed(1) + '" stroke="' + pcBg + '" stroke-width="0.85" stroke-dasharray="1.2 2.4" opacity="0.7"/>');
+    }}
+
+    for (let i = 0; i < n; i++) {{
+      const b = bars[i], o = b[2], h = b[3], l = b[4], cl = b[5], x = cx(i), isBull = cl >= o;
+      parts.push('<line x1="' + x.toFixed(1) + '" y1="' + yP(h).toFixed(1) + '" x2="' + x.toFixed(1) + '" y2="' + yP(l).toFixed(1) + '" stroke="' + (isBull ? bullEdge : bearFill) + '" stroke-width="1"/>');
+      const yt = yP(Math.max(o, cl)), yb = yP(Math.min(o, cl)), bh = Math.max(1.2, yb - yt);
+      parts.push('<rect x="' + (x - cw / 2).toFixed(1) + '" y="' + yt.toFixed(1) + '" width="' + cw.toFixed(1) + '" height="' + bh.toFixed(1) + '" fill="' + (isBull ? bullFill : bearFill) + '" stroke="' + (isBull ? bullEdge : bearFill) + '" stroke-width="' + (isBull ? 0.9 : 0.4) + '"/>');
+    }}
+
+    midDefs.forEach(function(m) {{
+      const yy = yP(m.y); if (yy < pyTop + 2 || yy > pyBot - 2) return;
+      parts.push('<line x1="' + pivX1.toFixed(1) + '" y1="' + yy.toFixed(1) + '" x2="' + pivX2.toFixed(1) + '" y2="' + yy.toFixed(1) + '" stroke="' + m.col + '" stroke-width="0.85" stroke-dasharray="1.1 2.0"/>');
+    }});
+    cprDefs.forEach(function(cp) {{
+      const yy = yP(cp.y); if (yy < pyTop + 2 || yy > pyBot - 2) return;
+      parts.push('<line x1="' + pivX1.toFixed(1) + '" y1="' + yy.toFixed(1) + '" x2="' + pivX2.toFixed(1) + '" y2="' + yy.toFixed(1) + '" stroke="' + cp.col + '" stroke-width="1" stroke-dasharray="3 2.5"/>');
+    }});
+    const lblItems = [];
+    pivotDefs.forEach(function(p) {{
+      const yy = yP(p.y); if (yy < pyTop + 2 || yy > pyBot - 2) return;
+      parts.push('<line x1="' + pivX1.toFixed(1) + '" y1="' + yy.toFixed(1) + '" x2="' + pivX2.toFixed(1) + '" y2="' + yy.toFixed(1) + '" stroke="' + p.col + '" stroke-width="1.1" stroke-dasharray="1.3 2.1"/>');
+      lblItems.push({{ y: yy, txt: HC.showPrices ? (p.lbl + " (" + fmtPx(p.y) + ")") : p.lbl, col: p.col }});
+    }});
+    cprDefs.forEach(function(cp) {{
+      const yy = yP(cp.y); if (yy < pyTop + 2 || yy > pyBot - 2) return;
+      lblItems.push({{ y: yy, txt: HC.showPrices ? (cp.lbl + " (" + fmtPx(cp.y) + ")") : cp.lbl, col: cp.col }});
+    }});
+    placeNoOverlap(lblItems, pyTop + 4, pyBot - 2, 10).forEach(function(it) {{
+      parts.push('<text x="' + (pivX2 + 4).toFixed(1) + '" y="' + (it.adjY + 3).toFixed(1) + '" font-size="' + (isNarrow ? 7.8 : 8.5) + '" font-weight="600" fill="' + it.col + '">' + esc(it.txt) + '</text>');
+    }});
+
+    parts.push('<line x1="' + leftPad + '" y1="' + yLtp.toFixed(1) + '" x2="' + axisX + '" y2="' + yLtp.toFixed(1) + '" stroke="' + ltpBg + '" stroke-width="0.9" stroke-dasharray="1.4 2.2" opacity="0.65"/>');
+    placedPills.forEach(function(pl) {{
+      if (pl.tag) {{
+        parts.push('<rect x="' + (axisX - 27) + '" y="' + (pl.adjY - 6.2).toFixed(1) + '" width="25" height="12.5" rx="2" fill="' + pl.bg + '"/>');
+        parts.push('<text x="' + (axisX - 14.5) + '" y="' + (pl.adjY + 2.8).toFixed(1) + '" font-size="7.4" font-weight="700" text-anchor="middle" fill="' + pl.fg + '">' + esc(pl.tag) + '</text>');
+      }}
+      parts.push('<rect x="' + (axisX + 1) + '" y="' + (pl.adjY - 6.2).toFixed(1) + '" width="' + (axW - 2) + '" height="12.5" rx="2" fill="' + pl.bg + '"/>');
+      parts.push('<text x="' + (axisX + axW / 2) + '" y="' + (pl.adjY + 2.8).toFixed(1) + '" font-size="' + (isNarrow ? 7.6 : 8.1) + '" font-weight="700" text-anchor="middle" fill="' + pl.fg + '">' + esc(pl.txt) + '</text>');
+    }});
+    parts.push('<line x1="0" y1="' + xBase + '" x2="' + pw + '" y2="' + xBase + '" stroke="' + divCol + '" stroke-width="0.9"/>');
+    parts.push('</svg>');
+    return '<div style="position:relative;line-height:0;width:' + pw + 'px;height:' + svgH + 'px;">' + parts.join("") + renderMiniOverlay(mini) + '</div>';
+  }}
+
+  function hidePopup() {{
+    if (rafId) {{ cancelAnimationFrame(rafId); rafId = 0; }}
+    if (popup) popup.style.display = "none";
+    activeKey = "";
+  }}
+  function movePopup(x, y) {{
+    if (!popup || popup.style.display === "none") return;
+    let cx = x, cy = y;
+    if (usePortal) {{
+      try {{ const fr = window.frameElement.getBoundingClientRect(); cx = fr.left + x; cy = fr.top + y; }} catch (_) {{}}
+    }}
+    const pw = popup.offsetWidth || 420, ph = popup.offsetHeight || 280;
+    const vw = hostWin.innerWidth || window.innerWidth, vh = hostWin.innerHeight || window.innerHeight;
+    let left = cx + 18;
+    if (left + pw > vw - 10) left = cx - pw - 16;
+    if (left < 8) left = Math.max(6, Math.min(vw - pw - 6, Math.floor((vw - pw) / 2)));
+    let top = cy - Math.floor(ph * 0.42);
+    if (top + ph > vh - 10) top = vh - ph - 10;
+    if (top < 8) top = 8;
+    popup.style.left = Math.round(left) + "px";
+    popup.style.top = Math.round(top) + "px";
+  }}
+  function renderHover(rid, mode, x, y) {{
+    const m = META[rid], ch = CHARTS[rid];
+    if (!m || !ch || !popup) return;
+    const vw = (usePortal ? (hostWin.innerWidth || window.innerWidth) : window.innerWidth) - 24;
+    const ck = rid + ":" + mode + ":" + Math.min(vw, HC.width);
+    let html = svgCache[ck];
+    if (!html) {{
+      if (mode === "all") {{
+        const pw = Math.max(300, Math.min(Math.floor(vw / 3) - 2, Math.max(340, Math.floor(HC.width * 0.62))));
+        const sh = Math.round(Math.max(255, Math.min(370, pw * 0.68)));
+        const bd = HC.dark ? "#334155" : "#cbd5e1";
+        html = '<div style="display:flex;flex-direction:row;align-items:stretch;">' +
+          renderPanel(ch.ce, m.ceLbl, m.cePct, m.cePctPos, m.ceMini, pw, sh) +
+          '<div style="width:1px;background:' + bd + ';"></div>' +
+          renderPanel(ch.sp, m.spLbl, m.spPct, m.spPctPos, m.spMini, pw, sh) +
+          '<div style="width:1px;background:' + bd + ';"></div>' +
+          renderPanel(ch.pe, m.peLbl, m.pePct, m.pePctPos, m.peMini, pw, sh) +
+          '</div>';
+      }} else if (mode === "ce") {{
+        const pw = Math.max(380, Math.min(HC.width, vw));
+        const sh = Math.round(Math.max(310, Math.min(540, pw * 0.56)));
+        html = renderPanel(ch.ce, m.ceLbl, m.cePct, m.cePctPos, m.ceMini, pw, sh);
+      }} else {{
+        const pw = Math.max(380, Math.min(HC.width, vw));
+        const sh = Math.round(Math.max(310, Math.min(540, pw * 0.56)));
+        html = renderPanel(ch.pe, m.peLbl, m.pePct, m.pePctPos, m.peMini, pw, sh);
+      }}
+      svgCache[ck] = html;
+    }}
+    popup.innerHTML = html;
+    popup.style.display = "block";
+    movePopup(x, y);
+  }}
+  function showToast(msg) {{
+    toast.textContent = msg; toast.style.display = "block";
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function() {{ toast.style.display = "none"; }}, 1200);
+  }}
+  function hideCtxMenu() {{ if (ctxMenu) ctxMenu.style.display = "none"; }}
+  function openTvCtxMenu(tvRaw, x, y) {{
+    const sym = String(tvRaw || "").trim().replace(/,+$/, "").trim();
+    if (!sym || !ctxMenu) return;
+    const chartUrl = "https://in.tradingview.com/chart/?symbol=" + encodeURIComponent(sym) + "&interval=" + encodeURIComponent(SCAN_TF);
+    ctxMenu.innerHTML =
+      '<div class="ctx-hdr">' + esc(sym) + '</div>' +
+      '<a href="' + chartUrl + '" target="_blank" rel="noopener noreferrer" data-ctx-close="1">📈 Open Chart (' + esc(SCAN_TF) + ')</a>' +
+      '<button type="button" data-ctx-copy="' + esc(sym) + '">📋 Copy Ticker</button>';
+    ctxMenu.style.display = "block";
+    const mw = ctxMenu.offsetWidth || 205, mh = ctxMenu.offsetHeight || 115;
+    let left = x + 4, top = y + 4;
+    if (left + mw > window.innerWidth - 6) left = Math.max(6, x - mw - 4);
+    if (top + mh > window.innerHeight - 6) top = Math.max(6, y - mh - 4);
+    ctxMenu.style.left = Math.round(left) + "px"; ctxMenu.style.top = Math.round(top) + "px";
+  }}
+
+  const wrapEl = document.querySelector(".wrap");
+  if (wrapEl) wrapEl.addEventListener("scroll", function() {{ hidePopup(); hideCtxMenu(); }}, {{ passive: true }});
+  tbody.addEventListener("mouseover", function(e) {{
+    if (isDragging) return;
+    const td = e.target.closest("td.td-hover");
+    if (!td) return;
+    const rid = td.getAttribute("data-rid"), mode = td.getAttribute("data-mode");
+    const k = rid + ":" + mode;
+    if (k !== activeKey) {{ activeKey = k; renderHover(rid, mode, e.clientX, e.clientY); }}
+  }});
+  tbody.addEventListener("mousemove", function(e) {{
+    if (isDragging || !activeKey) return;
+    const td = e.target.closest("td.td-hover");
+    if (!td || (td.getAttribute("data-rid") + ":" + td.getAttribute("data-mode")) !== activeKey) {{ hidePopup(); return; }}
+    lastMx = e.clientX; lastMy = e.clientY;
+    if (!rafId) rafId = requestAnimationFrame(function() {{ rafId = 0; if (activeKey) movePopup(lastMx, lastMy); }});
+  }});
+  tbody.addEventListener("mouseout", function(e) {{
+    const td = e.target.closest("td.td-hover");
+    if (td && !td.contains(e.relatedTarget)) hidePopup();
+  }});
+  tbody.addEventListener("contextmenu", function(e) {{
+    const td = e.target.closest("td.td-tv"); if (!td) return;
+    const tvSym = td.getAttribute("data-tv") || td.textContent;
+    if (!tvSym || tvSym.trim() === "—") return;
+    hidePopup(); e.preventDefault(); e.stopPropagation();
+    openTvCtxMenu(tvSym, e.clientX, e.clientY);
+  }});
+  if (ctxMenu) {{
+    ctxMenu.addEventListener("click", function(e) {{
+      const cb = e.target.closest("[data-ctx-copy]");
+      if (cb) {{
+        const txt = cb.getAttribute("data-ctx-copy") || "";
+        const ta = document.createElement("textarea");
+        ta.value = txt; ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta); ta.focus(); ta.select();
+        try {{ document.execCommand("copy"); showToast("Copied " + txt); }} catch (_) {{}}
+        document.body.removeChild(ta); hideCtxMenu(); return;
+      }}
+      if (e.target.closest("[data-ctx-close]")) setTimeout(hideCtxMenu, 30);
+    }});
+  }}
+  document.addEventListener("mousedown", function(e) {{ if (ctxMenu && !ctxMenu.contains(e.target)) hideCtxMenu(); }});
+  window.addEventListener("pagehide", hidePopup);
+  window.addEventListener("blur", hidePopup);
+
+  // Cell selection & Ctrl+C copy (matches Q-Trendfilter 4ac9482)
+  function getPos(td) {{
+    const rows = Array.from(tbody.querySelectorAll("tr"));
+    const r = rows.indexOf(td.parentElement), c = td.cellIndex;
+    return (r < 0 || c < 0) ? null : {{ r: r, c: c }};
+  }}
+  function clearSel() {{
+    tbody.querySelectorAll("td.cell-sel, td.cell-anchor").forEach(function(el) {{ el.classList.remove("cell-sel", "cell-anchor"); }});
+    anchorPos = null; focusPos = null;
+  }}
+  function applySel() {{
+    tbody.querySelectorAll("td.cell-sel, td.cell-anchor").forEach(function(el) {{ el.classList.remove("cell-sel", "cell-anchor"); }});
+    if (!anchorPos || !focusPos) return;
+    const r1 = Math.min(anchorPos.r, focusPos.r), r2 = Math.max(anchorPos.r, focusPos.r);
+    const c1 = Math.min(anchorPos.c, focusPos.c), c2 = Math.max(anchorPos.c, focusPos.c);
+    const rows = tbody.querySelectorAll("tr");
+    for (let r = r1; r <= r2; r++) {{
+      const tr = rows[r]; if (!tr) continue;
+      for (let c = c1; c <= c2; c++) {{
+        const cell = tr.children[c]; if (!cell) continue;
+        cell.classList.add("cell-sel");
+        if (r === anchorPos.r && c === anchorPos.c) cell.classList.add("cell-anchor");
+      }}
+    }}
+  }}
+  function copySel(ev) {{
+    if (!anchorPos || !focusPos) return;
+    const r1 = Math.min(anchorPos.r, focusPos.r), r2 = Math.max(anchorPos.r, focusPos.r);
+    const c1 = Math.min(anchorPos.c, focusPos.c), c2 = Math.max(anchorPos.c, focusPos.c);
+    const rows = tbody.querySelectorAll("tr"), lines = []; let count = 0;
+    for (let r = r1; r <= r2; r++) {{
+      const tr = rows[r]; if (!tr) continue;
+      const vals = [];
+      for (let c = c1; c <= c2; c++) {{ const cell = tr.children[c]; if (cell) {{ vals.push(cell.textContent.trim()); count++; }} }}
+      lines.push(vals.join("\\t"));
+    }}
+    if (!count) return;
+    const txt = lines.join("\\n");
+    if (ev && ev.clipboardData) {{ ev.preventDefault(); ev.clipboardData.setData("text/plain", txt); showToast("Copied " + count + (count === 1 ? " cell" : " cells")); return; }}
+    const ta = document.createElement("textarea");
+    ta.value = txt; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.focus(); ta.select();
+    try {{ document.execCommand("copy"); showToast("Copied " + count + (count === 1 ? " cell" : " cells")); }} catch (_) {{}}
+    document.body.removeChild(ta);
+  }}
+  tbody.addEventListener("mousedown", function(e) {{
+    if (e.button !== 0) return;
+    hidePopup();
+    const td = e.target.closest("td"); if (!td) return;
+    const pos = getPos(td); if (!pos) return;
+    e.preventDefault(); window.focus();
+    if (e.shiftKey && anchorPos) focusPos = pos;
+    else {{ anchorPos = pos; focusPos = pos; isDragging = true; }}
+    applySel();
+  }});
+  tbody.addEventListener("mouseenter", function(e) {{
+    if (!isDragging || !anchorPos) return;
+    const td = e.target.closest("td"); if (!td) return;
+    const pos = getPos(td); if (!pos) return;
+    focusPos = pos; applySel();
+  }}, true);
+  document.addEventListener("mouseup", function() {{ isDragging = false; }});
+  document.addEventListener("keydown", function(e) {{
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "c") {{ if (anchorPos && focusPos) {{ e.preventDefault(); copySel(null); }} }}
+    else if (e.key === "Escape") {{ clearSel(); hidePopup(); hideCtxMenu(); }}
+  }});
+  document.addEventListener("copy", function(e) {{ if (anchorPos && focusPos) copySel(e); }});
+
+  let sortCol = -1, sortAsc = false;
+  tbl.querySelectorAll("thead tr.sub-row th").forEach(function(th) {{
+    th.addEventListener("click", function() {{
+      clearSel();
+      const col = parseInt(th.getAttribute("data-col"), 10);
+      const isNum = th.getAttribute("data-type") === "num";
+      if (sortCol === col) sortAsc = !sortAsc;
+      else {{ sortCol = col; sortAsc = !isNum; }}
+      tbl.querySelectorAll("thead tr.sub-row th").forEach(function(h) {{ h.classList.remove("sort-asc", "sort-desc"); }});
       th.classList.add(sortAsc ? "sort-asc" : "sort-desc");
       const rows = Array.from(tbody.querySelectorAll("tr"));
       rows.sort(function(a, b) {{
@@ -3273,17 +4324,28 @@ if eq_df.empty and idx_df.empty and fo_json_df.empty:
 run_every = refresh_interval if auto_refresh else None
 force_refresh = st.session_state.pop("force_refresh_cam", False)
 st.session_state["_outer_ran"] = True
+st.session_state["_outer_ran_he"] = True
 
-tab_fo, tab_eq = st.tabs(
-    ["⚡ Options", "📈 Spot"],
+with st.container(key="cf_tabs_refresh_bar"):
+    if st.button("🔄 Refresh", key="cf_tabs_refresh_btn", help="Force refresh live LTP & candle data"):
+        for _ck in ("_fo_candles", "_fo_attempted", "_candles_stocks", "_catt_stocks", "_candles_indices", "_catt_indices", "_hc_payload_cache", "_fo_scan_sig", "_scan_sig_stocks", "_scan_sig_indices"):
+            st.session_state.pop(_ck, None)
+        st.session_state["force_refresh_cam"] = True
+        st.rerun()
+
+tab_fo, tab_eq, tab_he = st.tabs(
+    ["⚡ Options", "📈 Spot", "🦅 HawkEye"],
     key="main_section_tabs",
     on_change="rerun",
 )
-is_options_tab = (st.session_state.get("main_section_tabs") or "⚡ Options") == "⚡ Options"
-sf = render_filter_sidebar(show_options_controls=is_options_tab)
+_active_tab = st.session_state.get("main_section_tabs") or "⚡ Options"
+is_options_tab = (_active_tab == "⚡ Options")
+is_he_tab = (_active_tab == "🦅 HawkEye")
+active_seg = "he" if is_he_tab else ("fo" if is_options_tab else "eq")
+sf = render_filter_sidebar(show_options_controls=(is_options_tab or is_he_tab), active_segment=active_seg)
 
 with tab_eq:
-    if not is_options_tab:
+    if active_seg == "eq":
         @st.fragment(run_every=run_every)
         def render_eq_tab() -> None:
             outer_ran = st.session_state.pop("_outer_ran", False)
@@ -3329,7 +4391,7 @@ with tab_eq:
                     stock_syms = _get_all_fo_stock_symbols(fo_json_df)
                     scope_label = "All Spot"
 
-                stock_insts = resolve_stock_instruments(stock_syms, eq_df)
+                stock_insts = resolve_stock_instruments(stock_syms, eq_df, idx_df)
                 df_stocks = run_equity_index_scan(
                     stock_insts, cur_sf, api_provider, access_token, ws_creds,
                     use_candles=use_candles, cm_ohlc_map=cm_ohlc_map,
@@ -3571,3 +4633,235 @@ with tab_fo:
                         )
 
                 render_fo_tab()
+
+with tab_he:
+    if not is_he_tab:
+        st.caption("Open the **🦅 HawkEye** tab to compare CE, SPOT & PE Camarilla charts side by side.")
+    elif not os.path.exists(FILES["FO_Bhavcopy"]):
+        st.info("Fetch or upload '2. Options Bhavcopy (F&O)' in the sidebar to use HawkEye.")
+    else:
+        strike_file_he = FILES["Strike_Selection"] if os.path.exists(FILES["Strike_Selection"]) else None
+        df_fo_he, _, _ = process_fo_bhavcopy(
+            FILES["FO_Bhavcopy"], fo_json_df,
+            target_expiry_index=target_expiry_idx,
+            strike_bhav_file=strike_file_he,
+            prev_bhav_file=None,
+            cam_mode=sf["cam_period"],
+            bo_mode=sf["bo_period"],
+        )
+        if df_fo_he.empty:
+            st.warning("No ATM option rows matched between F&O Bhavcopy and NSE.json.")
+        else:
+            @st.fragment(run_every=run_every)
+            def render_hawkeye_tab() -> None:
+                outer_ran_he = st.session_state.pop("_outer_ran_he", False)
+                should_fetch_he = force_refresh or (not outer_ran_he) or (not st.session_state.get("_he_loaded_once", False))
+                st.session_state["_he_loaded_once"] = True
+
+                cur_sf = st.session_state.get("cam_filters", dict(DEFAULT_FILTERS))
+                he_sf = dict(cur_sf, filter_ltp=False)
+
+                if he_sf.get("use_stock_group", False):
+                    _he_opts = ["All F&O", "Selected Group"]
+                    _he_saved = st.session_state.get("_he_scope_choice", "Selected Group")
+                    he_scope = st.radio(
+                        "HawkEye Scope",
+                        options=_he_opts,
+                        index=_he_opts.index(_he_saved) if _he_saved in _he_opts else 1,
+                        horizontal=True,
+                        format_func=lambda x: f"Selected Group ({he_sf['group_sel']})" if x == "Selected Group" else x,
+                        on_change=lambda: st.session_state.__setitem__("_he_scope_choice", st.session_state.get("he_scope_radio_grp", "Selected Group")),
+                        key="he_scope_radio_grp",
+                        label_visibility="collapsed",
+                    )
+                else:
+                    he_scope = "All F&O"
+
+                scoped_fo = df_fo_he.copy()
+                if he_scope == "Selected Group" and he_sf["group_sel"] != "All Groups":
+                    grp_syms = set(_get_group_symbols(he_sf["group_sel"]))
+                    scoped_fo = scoped_fo[scoped_fo["Symbol"].isin(grp_syms)].copy()
+                ms_raw = str(he_sf.get("min_strike", "")).strip()
+                if ms_raw and "StrikePrice" in scoped_fo.columns:
+                    try:
+                        scoped_fo = scoped_fo[scoped_fo["StrikePrice"] >= float(ms_raw)]
+                    except ValueError:
+                        pass
+                ml_raw = str(he_sf.get("max_lot", "")).strip()
+                if ml_raw and "Lot Size" in scoped_fo.columns:
+                    try:
+                        scoped_fo = scoped_fo[scoped_fo["Lot Size"] <= float(ml_raw)]
+                    except ValueError:
+                        pass
+                q_search = str(he_sf.get("search", "") or "").strip().upper()
+                if q_search:
+                    scoped_fo = scoped_fo[scoped_fo["Symbol"].astype(str).str.upper().str.contains(q_search, na=False)].copy()
+
+                if scoped_fo.empty:
+                    st.info("No F&O symbols match the current filters.")
+                    return
+
+                if not access_token:
+                    st.warning(
+                        f"Not logged in — showing Bhavcopy EOD `% CHG`. "
+                        f"Log in with **{api_provider}** in the Control Panel to load live CE / SPOT / PE hover charts."
+                    )
+
+                # Reuse _fo_candles & _candles_stocks + disk/sibling caches!
+                df_fo_res = run_fo_camarilla_scan(
+                    scoped_fo, he_sf, api_provider, access_token, ws_creds,
+                    use_candles=use_candles,
+                    fetch_live=should_fetch_he,
+                    auto_fetch_candles=True,
+                )
+                he_syms = sorted(scoped_fo["Symbol"].dropna().unique().tolist())
+                he_spot_insts = resolve_stock_instruments(he_syms, eq_df, idx_df)
+                cm_ohlc_he = extract_cm_ohlc_from_bhavcopy(
+                    FILES["CM_Bhavcopy"], cam_mode=he_sf["cam_period"], bo_mode=he_sf["bo_period"]
+                )
+                df_sp_res = run_equity_index_scan(
+                    he_spot_insts, he_sf, api_provider, access_token, ws_creds,
+                    use_candles=use_candles, cm_ohlc_map=cm_ohlc_he,
+                    fetch_live=should_fetch_he, cache_label="stocks",
+                    auto_fetch_candles=True,
+                )
+
+                key_field = _provider_key_field(api_provider)
+                fo_c_map = st.session_state.get("_fo_candles", {})
+                sp_c_map = st.session_state.get("_candles_stocks", {})
+
+                ce_by_sym: Dict[str, Dict[str, Any]] = {}
+                pe_by_sym: Dict[str, Dict[str, Any]] = {}
+                if not df_fo_res.empty:
+                    for rec in df_fo_res.to_dict("records"):
+                        sym = str(rec.get("Symbol", ""))
+                        if not sym:
+                            continue
+                        if rec.get("OptionType") == "CE":
+                            ce_by_sym[sym] = rec
+                        elif rec.get("OptionType") == "PE":
+                            pe_by_sym[sym] = rec
+
+                sp_by_sym: Dict[str, Dict[str, Any]] = {}
+                if not df_sp_res.empty:
+                    for rec in df_sp_res.to_dict("records"):
+                        sym = str(rec.get("Symbol", ""))
+                        if sym:
+                            sp_by_sym[sym] = rec
+
+                combined: List[Dict[str, Any]] = []
+                ce_ld = sp_ld = pe_ld = 0
+                for sym in he_syms:
+                    ce_r = ce_by_sym.get(sym, {})
+                    pe_r = pe_by_sym.get(sym, {})
+                    sp_r = sp_by_sym.get(sym, {})
+                    ce_k = str(ce_r.get("_chart_key", "") or "")
+                    pe_k = str(pe_r.get("_chart_key", "") or "")
+                    if ce_k and ce_k in fo_c_map:
+                        ce_ld += 1
+                    if sym in sp_c_map:
+                        sp_ld += 1
+                    if pe_k and pe_k in fo_c_map:
+                        pe_ld += 1
+                    combined.append({
+                        "sym": sym,
+                        "ce_key": ce_k,
+                        "ce_strike": ce_r.get("StrikePrice"),
+                        "ce_ltp": ce_r.get("LTP"),
+                        "ce_pct": ce_r.get("% CHG"),
+                        "ce_tv": str(ce_r.get("Tradingview Scrip", "") or ""),
+                        "ce_tp": str(ce_r.get("Trade Point Scrip", "") or ""),
+                        "ce_brk": str(ce_r.get("Broker Scrip", "") or ""),
+                        "ce_row": ce_r,
+                        "sp_ltp": sp_r.get("LTP"),
+                        "sp_pct": sp_r.get("% CHG"),
+                        "sp_tv": str(sp_r.get("Tradingview Scrip", f"NSE:{sym},") or f"NSE:{sym},"),
+                        "sp_tp": str(sp_r.get("Trade Point Scrip", f"{sym}-EQ") or f"{sym}-EQ"),
+                        "sp_brk": str(sp_r.get("Broker Scrip", f"{sym} EQ") or f"{sym} EQ"),
+                        "sp_row": sp_r,
+                        "pe_key": pe_k,
+                        "pe_strike": pe_r.get("StrikePrice"),
+                        "pe_ltp": pe_r.get("LTP"),
+                        "pe_pct": pe_r.get("% CHG"),
+                        "pe_tv": str(pe_r.get("Tradingview Scrip", "") or ""),
+                        "pe_tp": str(pe_r.get("Trade Point Scrip", "") or ""),
+                        "pe_brk": str(pe_r.get("Broker Scrip", "") or ""),
+                        "pe_row": pe_r,
+                    })
+
+                sort_opt = str(cur_sf.get("sort_sel", "Percentage"))
+                if sort_opt == "Alphabetical":
+                    combined.sort(key=lambda r: r["sym"])
+                elif sort_opt == "Price":
+                    combined.sort(key=lambda r: float(r["sp_ltp"]) if (r["sp_ltp"] is not None and not np.isnan(r["sp_ltp"])) else -1e18, reverse=True)
+                else:
+                    combined.sort(key=lambda r: float(r["sp_pct"]) if (r["sp_pct"] is not None and not np.isnan(r["sp_pct"])) else -1e18, reverse=True)
+
+                he_tf_lbl = f"{he_sf['scan_tf']}m" if str(he_sf["scan_tf"]) != "D" else "D"
+                he_cam_lbl = str(he_sf["cam_period"])
+                he_csv_rows: List[Dict[str, Any]] = []
+                _he_tv_on = bool(cur_sf.get("he_chk_tv", False))
+                _he_tp_on = bool(cur_sf.get("he_chk_tp", False))
+                _he_brk_on = bool(cur_sf.get("he_chk_broker", False))
+                for _ci, _cr in enumerate(combined, start=1):
+                    _out_r: Dict[str, Any] = {
+                        "Sr.": _ci,
+                        "CE Strike": _cr.get("ce_strike"),
+                        "CE LTP": _cr.get("ce_ltp"),
+                        "CE % CHG": _cr.get("ce_pct"),
+                    }
+                    if _he_tv_on:
+                        _out_r["CE TV Scrip"] = _cr.get("ce_tv", "")
+                    if _he_tp_on:
+                        _out_r["CE TP Scrip"] = _cr.get("ce_tp", "")
+                    if _he_brk_on:
+                        _out_r["CE Broker Scrip"] = _cr.get("ce_brk", "")
+                    _out_r.update({
+                        "SPOT Symbol": _cr.get("sym", ""),
+                        "SPOT LTP": _cr.get("sp_ltp"),
+                        "SPOT % CHG": _cr.get("sp_pct"),
+                    })
+                    if _he_tv_on:
+                        _out_r["SPOT TV Scrip"] = _cr.get("sp_tv", "")
+                    if _he_tp_on:
+                        _out_r["SPOT TP Scrip"] = _cr.get("sp_tp", "")
+                    if _he_brk_on:
+                        _out_r["SPOT Broker Scrip"] = _cr.get("sp_brk", "")
+                    _out_r.update({
+                        "PE Strike": _cr.get("pe_strike"),
+                        "PE LTP": _cr.get("pe_ltp"),
+                        "PE % CHG": _cr.get("pe_pct"),
+                    })
+                    if _he_tv_on:
+                        _out_r["PE TV Scrip"] = _cr.get("pe_tv", "")
+                    if _he_tp_on:
+                        _out_r["PE TP Scrip"] = _cr.get("pe_tp", "")
+                    if _he_brk_on:
+                        _out_r["PE Broker Scrip"] = _cr.get("pe_brk", "")
+                    he_csv_rows.append(_out_r)
+                he_ts = get_ist_now().strftime("%Y-%m-%d_%H-%M-%S")
+                he_fname = f"cam_hawkeye_{he_ts}.csv"
+                he_csv_bytes = pd.DataFrame(he_csv_rows).to_csv(index=False).encode("utf-8") if he_csv_rows else b""
+
+                with st.container(horizontal=True, vertical_alignment="center", gap="small", key="hdr_row_cam_hawkeye"):
+                    st.markdown(
+                        f'<div class="cf-section-hdr cf-section-hdr-spot">'
+                        f'<span>🦅 HawkEye (CE · SPOT · PE) · TF: {he_tf_lbl} · Cam: {he_cam_lbl}</span>'
+                        f'<span class="cf-count-pill cf-count-pill-spot">'
+                        f'{len(combined)} symbols · Charts: CE {ce_ld} · SPOT {sp_ld} · PE {pe_ld}'
+                        f'</span></div>',
+                        unsafe_allow_html=True,
+                        width="stretch",
+                    )
+                    st.download_button(
+                        "📥 CSV",
+                        data=he_csv_bytes,
+                        file_name=he_fname,
+                        mime="text/csv",
+                        key="dl_cam_hawkeye",
+                        disabled=(len(combined) == 0),
+                        help=f"Download as {he_fname}",
+                    )
+                _render_hawkeye_table(combined, cur_sf, fo_c_map, sp_c_map)
+
+            render_hawkeye_tab()

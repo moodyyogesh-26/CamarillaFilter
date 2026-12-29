@@ -287,10 +287,14 @@ def fetch_ltp(
                         for k, v in data.get("data", {}).items():
                             price = float(v.get("last_price", 0.0) or 0.0)
                             if price > 0:
-                                results[k.replace(":", "|")] = price
+                                nk = k.replace(":", "|")
+                                results[nk] = price
+                                results[nk.upper()] = price
                                 token = v.get("instrument_token")
                                 if token:
-                                    results[token.replace(":", "|")] = price
+                                    nt = token.replace(":", "|")
+                                    results[nt] = price
+                                    results[nt.upper()] = price
             except Exception:
                 pass
         return results

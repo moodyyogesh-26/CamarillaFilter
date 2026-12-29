@@ -496,11 +496,17 @@ def load_nse_instruments() -> Tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
     return eq_df, idx_df, fo_df
 
 
-def resolve_stock_instruments(symbols: List[str], eq_df: pd.DataFrame) -> List[Dict[str, str]]:
-    """Map stock ticker symbols to Upstox instrument_key & Definedge exchange_token."""
-    if eq_df.empty:
+def resolve_stock_instruments(
+    symbols: List[str],
+    eq_df: pd.DataFrame,
+    idx_df: Optional[pd.DataFrame] = None,
+) -> List[Dict[str, str]]:
+    """Map stock (and F&O index) ticker symbols to Upstox/Definedge/AliceBlue keys."""
+    if eq_df.empty and (idx_df is None or idx_df.empty):
         return []
-    lookup = eq_df.drop_duplicates(subset=["trading_symbol_u"]).set_index("trading_symbol_u")
+    lookup = eq_df.drop_duplicates(subset=["trading_symbol_u"]).set_index("trading_symbol_u") if not eq_df.empty else None
+    idx_by_sym = idx_df.drop_duplicates(subset=["trading_symbol_u"]).set_index("trading_symbol_u") if (idx_df is not None and not idx_df.empty) else None
+    idx_by_name = idx_df.drop_duplicates(subset=["name_u"]).set_index("name_u") if (idx_df is not None and not idx_df.empty) else None
     resolved: List[Dict[str, str]] = []
     seen = set()
 
@@ -512,20 +518,35 @@ def resolve_stock_instruments(symbols: List[str], eq_df: pd.DataFrame) -> List[D
         candidates.append(sym_u.replace("_", "-"))
         matched_row = None
         matched_sym = sym_u
-        for cand in candidates:
-            if cand in lookup.index:
-                matched_row = lookup.loc[cand]
-                matched_sym = cand
-                break
+        is_idx = False
+        if lookup is not None:
+            for cand in candidates:
+                if cand in lookup.index:
+                    matched_row = lookup.loc[cand]
+                    matched_sym = cand
+                    break
+        if matched_row is None and idx_by_sym is not None:
+            for cand in candidates:
+                if cand in idx_by_sym.index:
+                    matched_row = idx_by_sym.loc[cand]
+                    matched_sym = str(matched_row["trading_symbol"])
+                    is_idx = True
+                    break
+                if idx_by_name is not None and cand in idx_by_name.index:
+                    matched_row = idx_by_name.loc[cand]
+                    matched_sym = str(matched_row["trading_symbol"])
+                    is_idx = True
+                    break
         if matched_row is not None:
+            tok_s = str(matched_row["exchange_token"])
             resolved.append({
                 "symbol": sym_u,
                 "nse_symbol": matched_sym,
                 "exchange": "NSE",
                 "upstox_key": str(matched_row["instrument_key"]),
-                "definedge_key": f"NSE|{matched_row['exchange_token']}",
-                "aliceblue_key": f"NSE|{matched_row['exchange_token']}",
-                "exchange_token": str(matched_row["exchange_token"]),
+                "definedge_key": f"NSE|{tok_s}",
+                "aliceblue_key": f"NSE::index|{tok_s}" if is_idx else f"NSE|{tok_s}",
+                "exchange_token": tok_s,
             })
             seen.add(sym_u)
     return resolved
